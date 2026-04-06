@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grade 6 English Activities – Term 3</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Nunito',sans-serif;background:#eef2ff;min-height:100vh}
+button,input,textarea,select{font-family:inherit}
+@keyframes popIn{0%{transform:scale(.8);opacity:0}70%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+@keyframes fadeUp{0%{transform:translateY(12px);opacity:0}100%{transform:translateY(0);opacity:1}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+.pop-in{animation:popIn .3s ease forwards}
+.shake{animation:shake .35s ease}
+.fade-up{animation:fadeUp .3s ease forwards}
+.pulse{animation:pulse .6s ease}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:#c7d2fe;border-radius:3px}
+</style>
+</head>
+<body><div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+// ═══════════════════════════════════════════════════
+// DATA — sourced directly from lesson PPT content
+// ═══════════════════════════════════════════════════
+
+// L1-2 Track 42: exact animals & habitats from the audio script
+const HABITAT_PAIRS=[
+  {animal:"Stick insect",emoji:"🦗",habitat:"Forest",clue:"It eats leaves and small insects."},
+  {animal:"Clownfish",emoji:"🐠",habitat:"Warm ocean",clue:"It eats small plants in the sea."},
+  {animal:"Viper",emoji:"🐍",habitat:"Desert (Africa)",clue:"It is hot and dry there."},
+  {animal:"Eagle",emoji:"🦅",habitat:"Mountains",clue:"It eats rabbits, foxes and birds."},
+  {animal:"Elephant seal",emoji:"🦭",habitat:"Antarctica",clue:"It eats fish and small sea animals."},
+  {animal:"Camel",emoji:"🐪",habitat:"Hot desert",clue:"It is adapted for hot, dry climates."},
+];
+
+// All lesson vocabulary across L1-2, L3-4 and L5-6
+const FLASHCARD_DATA=[
+  // L1-2 vocabulary
+  {word:"predator",def:"An animal that hunts and kills other animals for food",ex:"The eagle is a predator that hunts rabbits and foxes.",e:"🦅",lesson:"L1-2"},
+  {word:"prey",def:"An animal that is hunted and eaten by a predator",ex:"The rabbit is prey for the eagle.",e:"🐇",lesson:"L1-2"},
+  {word:"habitat",def:"The natural home of a plant or animal",ex:"The forest is the habitat of the stick insect.",e:"🌿",lesson:"L1-2"},
+  {word:"climate",def:"The type of weather in a place",ex:"The desert has a hot, dry climate.",e:"☀️",lesson:"L1-2"},
+  {word:"survive",def:"To stay alive in difficult conditions",ex:"Camels survive in the desert with very little water.",e:"🌵",lesson:"L1-2"},
+  {word:"region",def:"A large area of land",ex:"The polar bear lives in the cold Arctic region.",e:"🗺️",lesson:"L1-2"},
+  {word:"wildlife",def:"Animals that live in nature, not with people",ex:"The nature reserve is full of amazing wildlife.",e:"🐾",lesson:"L1-2"},
+  {word:"adapt",def:"To change in order to survive in a different environment",ex:"The elephant seal is adapted for life in Antarctica.",e:"❄️",lesson:"L1-2"},
+  // L3-4 vocabulary
+  {word:"compare",def:"To look at how two things are the same or different",ex:"We compare the cheetah and the elephant to find differences.",e:"⚖️",lesson:"L3-4"},
+  {word:"opinion",def:"What you think or believe about something",ex:"In my opinion, the dolphin is the most intelligent animal.",e:"💭",lesson:"L3-4"},
+  {word:"describe",def:"To say or write what something is like",ex:"She used adjectives to describe the animal clearly.",e:"✏️",lesson:"L3-4"},
+  {word:"similar",def:"Almost the same as something else",ex:"Dolphins and whales are similar because they both live in the ocean.",e:"🔗",lesson:"L3-4"},
+  // L5-6 vocabulary
+  {word:"gills",def:"The body part a fish uses to breathe underwater",ex:"Fish breathe through their gills in the water.",e:"🐟",lesson:"L5-6"},
+  {word:"tentacle",def:"A long, flexible arm on a sea creature like an octopus",ex:"The octopus uses its tentacles to catch food.",e:"🐙",lesson:"L5-6"},
+  {word:"marine",def:"Relating to the sea or ocean",ex:"Clownfish are marine animals that live in coral reefs.",e:"🌊",lesson:"L5-6"},
+  {word:"shellfish",def:"A water creature with a shell, such as a crab or shrimp",ex:"Crabs and lobsters are types of shellfish.",e:"🦀",lesson:"L5-6"},
+  {word:"algae",def:"Simple plants that grow in or near water, eaten by sea creatures",ex:"Clownfish eat algae and small sea plants.",e:"🌾",lesson:"L5-6"},
+  {word:"coral",def:"A hard material found on the ocean floor, made by tiny sea creatures",ex:"Many fish hide in the coral to stay safe from predators.",e:"🪸",lesson:"L5-6"},
+];
+
+// L1-2 vocabulary definitions matching game
+const VOCAB_DEF_DATA=[
+  {word:"predator",def:"an animal that hunts other animals"},
+  {word:"wildlife",def:"animals that live in nature, not with people"},
+  {word:"climate",def:"the type of weather in a place"},
+  {word:"survive",def:"to stay alive in difficult conditions"},
+  {word:"habitat",def:"the natural home of a plant or animal"},
+  {word:"region",def:"a large area of land"},
+  {word:"prey",def:"an animal that is hunted by another animal"},
+];
+
+// L1-2 Track 42 animal descriptions — read description, identify animal
+const TRACK42_DATA=[
+  {desc:"This animal lives in forests and eats leaves and small insects. It can look exactly like a twig.",animal:"Stick insect",opts:["Eagle","Stick insect","Viper","Clownfish"]},
+  {desc:"This animal lives in warm oceans. It eats small plants in the sea and lives near coral.",animal:"Clownfish",opts:["Clownfish","Shark","Elephant seal","Jellyfish"]},
+  {desc:"This animal lives in the desert in Africa where it is hot and dry. It eats birds and lizards.",animal:"Viper",opts:["Camel","Eagle","Viper","Stick insect"]},
+  {desc:"This animal lives in the mountains. It is a powerful predator that eats rabbits, foxes and birds.",animal:"Eagle",opts:["Eagle","Hawk","Viper","Elephant seal"]},
+  {desc:"This animal lives in Antarctica in the cold region. It eats fish and other small sea animals.",animal:"Elephant seal",opts:["Penguin","Polar bear","Clownfish","Elephant seal"]},
+];
+
+// L1-2 adjective descriptions — from slide notes sample answers
+const ADJECTIVE_DESC_DATA=[
+  {adj:["big","grey","dangerous"],animal:"Shark",opts:["Camel","Shark","Monkey","Fox"]},
+  {adj:["tall","strong","brown"],animal:"Camel",opts:["Camel","Polar bear","Eagle","Shark"]},
+  {adj:["big","white","cold"],animal:"Polar bear",opts:["Polar bear","Monkey","Fox","Shark"]},
+  {adj:["small","fast","playful"],animal:"Monkey",opts:["Fox","Camel","Monkey","Eagle"]},
+  {adj:["small","quick","clever"],animal:"Fox",opts:["Fox","Monkey","Stick insect","Clownfish"]},
+];
+
+// L3-4 superlatives — directly from Lesson 3-4 Activity 1 slide
+const SUPER_DATA=[
+  {sent:"The elephant is the ___ land animal.",ans:"biggest",opts:["biggest","fastest","largest","strongest"],clue:"Think about how heavy an elephant is!"},
+  {sent:"The cheetah is the ___ animal on land.",ans:"fastest",opts:["biggest","fastest","smallest","most dangerous"],clue:"The cheetah can run 112 km/h!"},
+  {sent:"The whale is the ___ animal in the ocean.",ans:"largest",opts:["largest","biggest","strongest","most intelligent"],clue:"The blue whale is enormous!"},
+  {sent:"The lion is the ___ animal here.",ans:"strongest",opts:["strongest","biggest","fastest","most dangerous"],clue:"Lions are called the king of the jungle."},
+  {sent:"The mouse is the ___ animal here.",ans:"smallest",opts:["smallest","fastest","most intelligent","most dangerous"],clue:"A mouse is tiny!"},
+  {sent:"The shark is the ___ sea animal.",ans:"most dangerous",opts:["most dangerous","most intelligent","largest","strongest"],clue:"Two words — 'most + adjective' for long adjectives."},
+  {sent:"The dolphin is the ___ animal in the zoo.",ans:"most intelligent",opts:["most intelligent","most dangerous","fastest","smallest"],clue:"Dolphins can learn tricks and solve puzzles!"},
+];
+
+// L3-4 speaking scaffold — "My Favourite Animal" sentences
+const SPEAKING_SCAFFOLD={
+  animals:["cheetah","elephant","dolphin","shark","eagle","camel","polar bear","gorilla"],
+  superlatives:["fastest","biggest","most intelligent","most dangerous","strongest","largest","most powerful","most playful"],
+  comparisons:["the elephant","the mouse","the shark","the camel","the lion","the clownfish","the eagle","the monkey"],
+};
+
+// L5-6 ocean vocabulary sort — directly from Lesson 5-6 Activity 1 slide
+const OCEAN_SORT={
+  cats:["Animals & Body Parts 🐙","Environment & Water 🌊","General Sea Words 🌿"],
+  items:[
+    {w:"creature",c:0},{w:"gills",c:0},{w:"shellfish",c:0},{w:"tentacle",c:0},
+    {w:"marine",c:1},{w:"oceanic",c:1},{w:"underwater",c:1},
+    {w:"algae",c:2},{w:"coral",c:2},
+  ]
+};
+
+// L5-6 prepositions of place — from Language Focus and Activities
+const PREP_DATA=[
+  {sent:"The fish is ___ the water.",opts:["in","on","under","above"],ans:"in",img:"🐟",explain:"We use 'in' for things inside a liquid or enclosed space."},
+  {sent:"The starfish is ___ the rock.",opts:["in","on","under","above"],ans:"on",img:"⭐",explain:"We use 'on' for things resting on a surface."},
+  {sent:"The crab is ___ the coral.",opts:["in","on","under","above"],ans:"under",img:"🦀",explain:"We use 'under' for things below something."},
+  {sent:"The bird is ___ the water.",opts:["in","on","under","above"],ans:"above",img:"🦅",explain:"We use 'above' for things higher than something else."},
+  {sent:"Jellyfish float ___ the ocean.",opts:["in","on","under","above"],ans:"in",img:"🪼",explain:"Jellyfish are surrounded by ocean water, so we use 'in'."},
+  {sent:"The seaweed grows ___ the rock.",opts:["in","on","under","above"],ans:"on",img:"🌿",explain:"We use 'on' — the seaweed is attached to the rock's surface."},
+  {sent:"The octopus hides ___ the coral.",opts:["in","on","under","above"],ans:"under",img:"🐙",explain:"The octopus shelters below the coral structure."},
+  {sent:"The seagull flies ___ the ocean.",opts:["in","on","under","above"],ans:"above",img:"🐦",explain:"The seagull is higher than the ocean surface."},
+];
+
+// L5-6 food chain ordering — from Activity 3/4
+const FOOD_CHAIN_DATA=[
+  {steps:["Jellyfish and starfish eat the plankton.","Small fish eat the jellyfish and starfish.","First, plankton eat the very small plants."],correct:["First, plankton eat the very small plants.","Jellyfish and starfish eat the plankton.","Small fish eat the jellyfish and starfish."],connectors:["First","Then","Finally"]},
+];
+
+// True/False — updated with lesson facts
+const TF_DATA=[
+  {s:"The stick insect lives in the desert and eats sand.",a:false,x:"The stick insect lives in forests and eats leaves and small insects. (Track 42, Lesson 1-2)"},
+  {s:"The eagle is a predator that eats rabbits, foxes and birds.",a:true,x:"Correct! The eagle is a predator that lives in mountains. (Track 42, Lesson 1-2)"},
+  {s:"The viper is a snake that lives in cold mountain regions.",a:false,x:"The viper lives in the desert in Africa where it is hot and dry. (Track 42, Lesson 1-2)"},
+  {s:"Superlative adjectives compare one thing against all others.",a:true,x:"Correct! We say 'the fastest', 'the biggest', 'the most dangerous'. (Lesson 3-4)"},
+  {s:"The dolphin is described as the most dangerous animal in the zoo.",a:false,x:"The dolphin is the most intelligent. The shark is the most dangerous. (Lesson 3-4)"},
+  {s:"Tentacles are a body part on creatures like the octopus.",a:true,x:"Correct! Tentacles are the long flexible arms of sea creatures like octopuses. (Lesson 5-6)"},
+  {s:"Prepositions of place tell us where something is.",a:true,x:"Correct! Words like in, on, under, and above tell us the position of things. (Lesson 5-6)"},
+  {s:"The clownfish lives in cold ocean waters near Antarctica.",a:false,x:"The clownfish lives in warm oceans. The elephant seal lives near Antarctica. (Track 42, Lesson 1-2)"},
+];
+
+// Comparatives — updated with lesson-specific sentences
+const COMP_DATA=[
+  {s:"The cheetah is ___ (fast) than the lion.",a:"faster",c:"Short adjective → add -er"},
+  {s:"The elephant is ___ (large) than the camel.",a:"larger",c:"Ends in -e → add -r"},
+  {s:"The polar bear lives in a ___ (cold) region than the viper.",a:"colder",c:"Short adjective → add -er"},
+  {s:"The eagle is ___ (big) than the stick insect.",a:"bigger",c:"Double final consonant → add -er"},
+  {s:"Antarctica is ___ (cold) than the desert.",a:"colder",c:"Short adjective → add -er"},
+  {s:"The shark is ___ (dangerous) than the clownfish.",a:"more dangerous",c:"Long adjective → use 'more'"},
+];
+
+// Planet Earth quiz — kept from original
+const PEQ=[
+  {q:"What is desertification?",o:["Land gets flooded","Fertile land turns to desert","Rivers dry up","Snow melts"],a:"Fertile land turns to desert"},
+  {q:"Which is a renewable energy source?",o:["Coal","Oil","Natural gas","Wind"],a:"Wind"},
+  {q:"What does 'erosion' mean?",o:["New land forms","Land is worn away","Water gets cleaner","Trees grow faster"],a:"Land is worn away"},
+  {q:"What is a major cause of global warming?",o:["Too much rainfall","Carbon dioxide emissions","Cold temperatures","Planting trees"],a:"Carbon dioxide emissions"},
+  {q:"Which action helps protect the environment?",o:["Burning rubbish","Single-use plastic","Planting trees","Cutting forests"],a:"Planting trees"},
+];
+
+// Planet Earth word sort — Unit 9
+const PLANET_SORT={
+  cats:["Landforms 🏔️","Weather & Climate ☁️","Env. Problems ⚠️"],
+  items:[
+    {w:"volcano",c:0},{w:"valley",c:0},{w:"coast",c:0},
+    {w:"flood",c:1},{w:"temperature",c:1},{w:"climate",c:1},
+    {w:"pollution",c:2},{w:"erosion",c:2},{w:"desertification",c:2},
+  ]
+};
+
+// Good/Bad for Earth
+const GB_DATA=[
+  {t:"Recycling plastic bottles",g:true},{t:"Leaving lights on all night",g:false},
+  {t:"Using solar panels at home",g:true},{t:"Cutting down rainforests",g:false},
+  {t:"Taking shorter showers",g:true},{t:"Throwing rubbish on the beach",g:false},
+  {t:"Planting trees",g:true},{t:"Driving instead of walking short distances",g:false},
+  {t:"Using reusable shopping bags",g:true},{t:"Burning rubbish outdoors",g:false},
+];
+
+// Past Simple Story
+const PS_DATA=[
+  {b:"Last weekend, I ",v:"go",a:" to the nature reserve.",ans:"went",h:"Irregular verb!"},
+  {b:"We ",v:"see",a:" many different birds and animals.",ans:"saw",h:"Irregular verb!"},
+  {b:"My sister ",v:"take",a:" lots of amazing photos.",ans:"took",h:"Irregular verb!"},
+  {b:"The guide ",v:"tell",a:" us about endangered species.",ans:"told",h:"Irregular verb!"},
+  {b:"We all ",v:"enjoy",a:" the visit very much.",ans:"enjoyed",h:"Regular: add -ed"},
+  {b:"I ",v:"learn",a:" a lot about animal conservation.",ans:"learned",h:"Regular: add -ed"},
+];
+
+// Wh-Questions — updated with lesson sentences
+const WH_DATA=[
+  {w:["does","Where","stick","the","insect","live?"],a:"Where does the stick insect live?"},
+  {w:["is","What","animal","the","ocean?","fastest","in","the"],a:"What is the fastest animal in the ocean?"},
+  {w:["is","Why","the","rainforest","important?"],a:"Why is the rainforest important?"},
+  {w:["do","How","camels","in","survive","desert?","the"],a:"How do camels survive in the desert?"},
+  {w:["does","the","What","eat?","eagle"],a:"What does the eagle eat?"},
+];
+
+// Linking words
+const LINK_DATA=[
+  {s:"Rainforests are being destroyed. ___, many species are losing their homes.",o:["Although","However","Therefore","Unless"],a:"Therefore",x:"'Therefore' introduces a result — destruction RESULTS IN species losing homes."},
+  {s:"___ coral covers less than 1% of the ocean floor, it supports 25% of all marine species.",o:["Therefore","Although","However","Because"],a:"Although",x:"'Although' shows a surprising contrast — small area but huge importance!"},
+  {s:"Solar energy is clean and free. ___, it cannot be used at night.",o:["Therefore","Because","Although","However"],a:"However",x:"'However' introduces a contrasting, limiting fact."},
+  {s:"We should use renewable energy ___ it doesn't pollute the environment.",o:["however","although","because","therefore"],a:"because",x:"'Because' gives the reason for using renewable energy."},
+];
+
+// Word in context
+const CTX_DATA=[
+  {s:"Desert animals must survive on very little water, as rainfall in their arid habitat is extremely rare.",w:"arid",o:["wet and rainy","very dry","cold and snowy","deep and dark"],a:"very dry",x:"Clue: 'very little water' and 'rainfall is rare' — arid means extremely dry."},
+  {s:"The whale shark is a docile creature that feeds on tiny plankton and poses no threat to humans.",w:"docile",o:["fierce and dangerous","calm and gentle","large and powerful","fast and loud"],a:"calm and gentle",x:"Clue: 'poses no threat' — docile means calm and gentle."},
+  {s:"Wind energy is a sustainable alternative to fossil fuels because it produces no harmful emissions.",w:"sustainable",o:["temporary and cheap","long-lasting and not harmful","expensive and rare","fast and strong"],a:"long-lasting and not harmful",x:"Clue: 'no harmful emissions' — sustainable means not causing damage."},
+  {s:"The Amazon is a biodiversity hotspot, home to an astounding variety of plant and animal species.",w:"astounding",o:["small and boring","ordinary and expected","amazing and surprising","quiet and peaceful"],a:"amazing and surprising",x:"Clue: 'hotspot' and extraordinary 'variety' — astounding means amazing."},
+];
+
+// Summary builder
+const SUM_DATA=[
+  {t:"The cheetah is the fastest land animal, reaching speeds of up to 112 km/h. Its spotted coat helps it blend into dry African grasslands. Cheetahs use short bursts of speed to catch prey like gazelles.",o:["The cheetah is fast and uses its speed and spotted coat to hunt prey in Africa.","The cheetah is a slow animal that hides in forests and eats leaves.","Africa has many fast animals including lions, elephants and zebras."],b:0},
+  {t:"Recycling is one of the most important ways to protect our environment. When we recycle paper, plastic, and glass, we use less energy and produce less waste. It also helps reduce pollution in our oceans and landfills.",o:["We should go to the ocean to see how much pollution there is.","Recycling paper, plastic, and glass saves energy, reduces waste, and protects the environment.","Paper is made from trees and takes a long time to produce in factories."],b:1},
+];
+
+// Can Do — mapped exactly to CCG lesson outcomes
+const CANDO=[
+  {sk:"👂 Listening (L1-2)",i:"I can listen to a short talk and understand the main idea about animals and habitats."},
+  {sk:"👂 Listening (L1-2)",i:"I can match words like predator, prey and habitat to their correct definitions."},
+  {sk:"👂 Listening (L1-2)",i:"I can listen to animal descriptions and identify which animal is being described."},
+  {sk:"🗣️ Speaking (L3-4)",i:"I can describe my favourite animal using at least three adjectives clearly."},
+  {sk:"🗣️ Speaking (L3-4)",i:"I can use superlative adjectives like fastest, biggest and most dangerous in sentences."},
+  {sk:"🗣️ Speaking (L3-4)",i:"I can say 'My favourite animal is ___ because it is the ___' clearly with correct stress."},
+  {sk:"📖 Reading (L5-6)",i:"I can read a short text and find specific information about ocean creatures."},
+  {sk:"📖 Reading (L5-6)",i:"I can sort ocean vocabulary into: animals and body parts, environment and water, and general sea words."},
+  {sk:"📖 Reading (L5-6)",i:"I can identify prepositions of place (in, on, under, above) in a sentence."},
+  {sk:"✍️ Writing (L5-6)",i:"I can write a short sentence about where an ocean animal is, using in, on, under or above."},
+  {sk:"✍️ Writing (L5-6)",i:"I can write a food chain in order using first, then and finally."},
+  {sk:"✍️ Writing (L1-2 to L5-6)",i:"I can write a short description of an animal using at least two adjectives."},
+  {sk:"📝 Grammar",i:"I can use comparative adjectives (faster, bigger, more dangerous) correctly."},
+  {sk:"📝 Grammar",i:"I can use superlative adjectives (fastest, biggest, most dangerous) correctly."},
+  {sk:"📝 Grammar",i:"I can use prepositions of place (in, on, under, above) correctly in sentences."},
+];
+
+// Grammar spinner topics
+const SPIN_DATA=[
+  {n:"Comparatives",q:"Compare a shark and a clownfish — use a comparative adjective.",eg:"A shark is more dangerous than a clownfish."},
+  {n:"Superlatives",q:"Use a superlative to describe one of the Track 42 animals.",eg:"The eagle is the most powerful animal in the mountains."},
+  {n:"Prepositions",q:"Describe where an ocean creature is using in, on, under or above.",eg:"The crab is under the coral."},
+  {n:"Conjunctions",q:"Connect these ideas: 'The viper lives in the desert' + 'it is very hot there'.",eg:"The viper lives in the desert because it is very hot and dry there."},
+  {n:"Past Simple",q:"Write a sentence about something you did last weekend.",eg:"Last weekend, I went to the nature reserve."},
+  {n:"Wh-Questions",q:"Write a question about one of the Track 42 animals using 'where' or 'what'.",eg:"Where does the elephant seal live?"},
+  {n:"Adjectives",q:"Describe an ocean creature with three adjectives, then a partner guesses the animal.",eg:"It is small, orange and beautiful. (clownfish)"},
+  {n:"Linking Words",q:"Write two sentences about the environment connected by 'however' or 'therefore'.",eg:"Coral reefs are beautiful. However, they are in danger from pollution."},
+];
+
+// Sentence unscramble — lesson-specific sentences
+const UNSCRM=[
+  {w:["lives","stick","in","The","the","insect","forest"],a:"The stick insect lives in the forest"},
+  {w:["fastest","is","cheetah","The","animal","land","the"],a:"The cheetah is the fastest land animal"},
+  {w:["the","is","starfish","on","The","rock"],a:"The starfish is on the rock"},
+  {w:["does","Where","eagle","live?","the"],a:"Where does the eagle live?"},
+  {w:["are","marine","Sharks","predators","powerful"],a:"Sharks are powerful marine predators"},
+];
+
+// ═══════════════════════════════════════════════════
+// UTILITIES
+// ═══════════════════════════════════════════════════
+function shuffle(arr){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+function PBar({done,total,color="#6366f1"}){
+  return(<div style={{background:"#e2e8f0",borderRadius:999,height:9,margin:"8px 0"}}><div style={{background:color,height:9,borderRadius:999,width:`${Math.max(0,(done/total)*100)}%`,transition:"width .4s ease"}}/></div>);
+}
+
+function ScoreCard({score,total,onRetry}){
+  const p=total>0?Math.round((score/total)*100):0;
+  const [bg,cl,e,msg]=p>=80?["#dcfce7","#15803d","🌟","Excellent work! You're amazing!"]
+    :p>=60?["#fef9c3","#92400e","👍","Good job! Keep practising!"]
+    :["#fee2e2","#dc2626","💪","Don't give up — you can do it!"];
+  return(<div style={{textAlign:"center",padding:"28px 16px",background:bg,borderRadius:16,marginTop:16}} className="pop-in">
+    <div style={{fontSize:52}}>{e}</div>
+    <div style={{fontSize:38,fontWeight:900,color:cl,margin:"8px 0"}}>{score}/{total}</div>
+    <div style={{fontSize:16,color:cl,marginBottom:20}}>{msg}</div>
+    {onRetry&&<button onClick={onRetry} style={{background:cl,color:"white",border:"none",borderRadius:10,padding:"10px 26px",fontSize:15,fontWeight:800,cursor:"pointer"}}>Try Again 🔄</button>}
+  </div>);
+}
+
+const Btn=({onClick,disabled,color="#6366f1",children,style={}})=>(
+  <button onClick={onClick} disabled={disabled}
+    style={{background:disabled?"#94a3b8":color,color:"white",border:"none",borderRadius:10,padding:"10px 22px",fontSize:15,fontWeight:800,cursor:disabled?"not-allowed":"pointer",margin:"4px",transition:"transform .1s",...style}}
+    onMouseDown={e=>{if(!disabled)e.currentTarget.style.transform="scale(.95)"}}
+    onMouseUp={e=>e.currentTarget.style.transform="scale(1)"}>
+    {children}
+  </button>
+);
+
+function MCQ({question,opts,ans,explain,onChoose,picked}){
+  return(<div>
+    <p style={{fontSize:17,fontWeight:800,color:"#1e293b",marginTop:10,lineHeight:1.5}}>{question}</p>
+    <div style={{marginTop:12}}>
+      {opts.map(opt=>{
+        let br="#e2e8f0",bg="white";
+        if(picked){if(opt===ans){bg="#dcfce7";br="#16a34a";}else if(opt===picked){bg="#fee2e2";br="#dc2626";}}
+        return(<div key={opt} onClick={()=>onChoose(opt)} style={{padding:"12px 16px",margin:"8px 0",borderRadius:10,border:`2px solid ${br}`,background:bg,cursor:picked?"default":"pointer",fontSize:15,fontWeight:700,transition:"all .2s"}}>
+          {picked&&opt===ans?"✅ ":picked===opt?"❌ ":"◦ "}{opt}
+        </div>);
+      })}
+    </div>
+    {picked&&explain&&<div style={{padding:"10px 16px",background:"#f0f9ff",borderRadius:10,fontSize:14,color:"#0369a1",marginTop:8,lineHeight:1.5}} className="pop-in">💡 {explain}</div>}
+  </div>);
+}
+
+// ═══════════════════════════════════════════════════
+// ACTIVITY COMPONENTS
+// ═══════════════════════════════════════════════════
+
+// 1. Habitat Match (L1-2 Track 42)
+function HabitatMatch({onDone}){
+  const [selA,setSelA]=useState(null);
+  const [matched,setMatched]=useState(new Map());
+  const [wrongH,setWrongH]=useState(null);
+  const [sH]=useState(()=>shuffle(HABITAT_PAIRS.map(p=>p.habitat)));
+  const isAM=a=>matched.has(a),isHM=h=>[...matched.values()].includes(h);
+  const clickA=p=>{if(isAM(p.animal))return;setSelA(p);};
+  const clickH=h=>{
+    if(!selA||isHM(h))return;
+    if(selA.habitat===h){const nm=new Map(matched);nm.set(selA.animal,h);setMatched(nm);setSelA(null);if(nm.size===HABITAT_PAIRS.length)setTimeout(()=>onDone(HABITAT_PAIRS.length,HABITAT_PAIRS.length),500);}
+    else{setWrongH(h);setTimeout(()=>{setWrongH(null);setSelA(null);},800);}
+  };
+  return(<div>
+    <div style={{background:"#f0fdf4",borderRadius:10,padding:"10px 14px",marginBottom:10,fontSize:13,color:"#15803d",fontWeight:700}}>
+      📻 These animals come from the Lesson 1-2 listening track (Track 42)!
+    </div>
+    <PBar done={matched.size} total={HABITAT_PAIRS.length} color="#16a34a"/>
+    <p style={{fontSize:13,color:"#64748b",margin:"6px 0 14px"}}>
+      {selA?`Selected: ${selA.emoji} ${selA.animal} — now click its habitat!`:"Click an animal, then click its habitat to match them!"}
+      <strong style={{color:"#16a34a",marginLeft:8}}>{matched.size}/{HABITAT_PAIRS.length}</strong>
+    </p>
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+      <div>
+        <div style={{fontSize:12,fontWeight:900,color:"#64748b",letterSpacing:1,marginBottom:8}}>ANIMALS</div>
+        {HABITAT_PAIRS.map(pair=>{
+          const done=isAM(pair.animal),sel=selA?.animal===pair.animal;
+          return(<div key={pair.animal} onClick={()=>clickA(pair)} style={{padding:"10px 14px",margin:"5px 0",borderRadius:10,border:`2px solid ${done?"#16a34a":sel?"#3b82f6":"#e2e8f0"}`,background:done?"#dcfce7":sel?"#dbeafe":"white",cursor:done?"default":"pointer",fontWeight:700,fontSize:14,display:"flex",alignItems:"center",gap:8,transition:"all .2s",opacity:done?.7:1}}>
+            <span style={{fontSize:20}}>{pair.emoji}</span>
+            <div><div>{pair.animal}</div><div style={{fontSize:11,color:"#94a3b8",fontWeight:600}}>{pair.clue}</div></div>
+            {done&&<span style={{marginLeft:"auto",color:"#16a34a"}}>✓</span>}
+          </div>);
+        })}
+      </div>
+      <div>
+        <div style={{fontSize:12,fontWeight:900,color:"#64748b",letterSpacing:1,marginBottom:8}}>HABITATS</div>
+        {sH.map(h=>{
+          const done=isHM(h),wrong=wrongH===h;
+          return(<div key={h} onClick={()=>clickH(h)} className={wrong?"shake":""} style={{padding:"10px 14px",margin:"5px 0",borderRadius:10,border:`2px solid ${done?"#16a34a":wrong?"#dc2626":selA?"#f59e0b":"#e2e8f0"}`,background:done?"#dcfce7":wrong?"#fee2e2":selA?"#fffbeb":"white",cursor:done?"default":"pointer",fontWeight:700,fontSize:14,transition:"all .2s",opacity:done?.7:1}}>
+            🌍 {h}{done&&<span style={{marginLeft:8,color:"#16a34a"}}>✓</span>}
+          </div>);
+        })}
+      </div>
+    </div>
+  </div>);
+}
+
+// 2. Comparatives Fill-in (L1-2 + L3-4)
+function ComparativesGame({onDone}){
+  const [idx,setIdx]=useState(0);const [inp,setInp]=useState("");const [fb,setFb]=useState(null);const [score,setScore]=useState(0);
+  const check=()=>{
+    if(!inp.trim()||fb)return;
+    const ok=inp.trim().toLowerCase()===COMP_DATA[idx].a.toLowerCase();
+    const ns=ok?score+1:score;if(ok)setScore(ns);setFb(ok?"ok":"no");
+    setTimeout(()=>{setFb(null);setInp("");if(idx+1>=COMP_DATA.length)onDone(ns,COMP_DATA.length);else setIdx(i=>i+1);},1300);
+  };
+  const item=COMP_DATA[idx];
+  return(<div>
+    <div style={{background:"#eff6ff",borderRadius:10,padding:"8px 14px",marginBottom:10,fontSize:13,color:"#1d4ed8",fontWeight:700}}>📚 Grammar Focus: Comparatives (Lesson 1-2)</div>
+    <PBar done={idx} total={COMP_DATA.length} color="#2563eb"/>
+    <p style={{fontSize:13,color:"#64748b"}}>Question {idx+1} of {COMP_DATA.length}</p>
+    <div style={{background:fb==="ok"?"#dcfce7":fb==="no"?"#fee2e2":"#f8fafc",borderRadius:14,padding:"20px 18px",marginTop:10,transition:"background .3s"}}>
+      <p style={{fontSize:17,color:"#1e293b",lineHeight:1.7}}>{item.s}</p>
+      <p style={{fontSize:13,color:"#6b7280",marginTop:4}}>💡 {item.c}</p>
+      <input value={inp} onChange={e=>setInp(e.target.value)} onKeyDown={e=>e.key==="Enter"&&check()} disabled={!!fb} placeholder="Type the comparative form..."
+        style={{width:"100%",padding:"10px 14px",marginTop:12,borderRadius:8,border:`2px solid ${fb==="ok"?"#16a34a":fb==="no"?"#dc2626":"#cbd5e1"}`,fontSize:15,outline:"none",background:"white"}}/>
+      {fb&&<p style={{marginTop:8,fontWeight:800,color:fb==="ok"?"#16a34a":"#dc2626"}}>{fb==="ok"?"✅ Correct!":`❌ Answer: "${item.a}"`}</p>}
+    </div>
+    <Btn onClick={check} disabled={!inp.trim()||!!fb} color="#2563eb" style={{marginTop:12}}>Check ✓</Btn>
+  </div>);
+}
+
+// 3. Track 42 Animal Identification (L1-2 — new!)
+function Track42Quiz({onDone}){
+  const [idx,setIdx]=useState(0);const [picked,setPicked]=useState(null);const [score,setScore]=useState(0);
+  const choose=opt=>{
+    if(picked)return;
+    const ok=opt===TRACK42_DATA[idx].animal;const ns=ok?score+1:score;if(ok)setScore(ns);setPicked(opt);
+    setTimeout(()=>{setPicked(null);if(idx+1>=TRACK42_DATA.length)onDone(ns,TRACK42_DATA.length);else setIdx(i=>i+1);},1300);
+  };
+  const item=TRACK42_DATA[idx];
+  return(<div>
+    <div style={{background:"#f0fdf4",borderRadius:10,padding:"8px 14px",marginBottom:10,fontSize:13,color:"#15803d",fontWeight:700}}>📻 Lesson 1-2: Track 42 Animal Descriptions</div>
+    <PBar done={idx} total={TRACK42_DATA.length} color="#059669"/>
+    <p style={{fontSize:13,color:"#64748b"}}>Description {idx+1} of {TRACK42_DATA.length}</p>
+    <div style={{background:"#f0fdf4",border:"2px solid #86efac",borderRadius:14,padding:"22px 18px",marginTop:10}}>
+      <p style={{fontSize:11,fontWeight:900,color:"#15803d",letterSpacing:1,marginBottom:8}}>LISTEN / READ THE DESCRIPTION:</p>
+      <p style={{fontSize:17,color:"#1e293b",lineHeight:1.8,fontStyle:"italic"}}>"{item.desc}"</p>
+      <p style={{fontSize:14,color:"#15803d",marginTop:10,fontWeight:700}}>Which animal is being described?</p>
+    </div>
+    <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:14}}>
+      {item.opts.map(opt=>{
+        let bg="#f1f5f9",col="#374151",br="#e2e8f0";
+        if(picked){if(opt===item.animal){bg="#dcfce7";col="#15803d";br="#16a34a";}else if(opt===picked){bg="#fee2e2";col="#dc2626";br="#dc2626";}}
+        return(<button key={opt} onClick={()=>choose(opt)} disabled={!!picked} style={{background:bg,color:col,border:`2px solid ${br}`,borderRadius:10,padding:"10px 22px",fontSize:15,fontWeight:800,cursor:picked?"default":"pointer",transition:"all .2s"}}>{opt}</button>);
+      })}
+    </div>
+  </div>);
+}
+
+// 4. Vocab Definitions Match (L1-2 Activity 1)
+function VocabDefsGame({onDone}){
+  const [words]=useState(()=>VOCAB_DEF_DATA.map(d=>d.word));
+  const [shuffledDefs]=useState(()=>shuffle(VOCAB_DEF_DATA.map(d=>({word:d.word,def:d.def}))));
+  const [selW,setSelW]=useState(null);
+  const [matched,setMatched]=useState(new Map());
+  const [wrongD,setWrongD]=useState(null);
+  const isDoneW=w=>matched.has(w);
+  const isDoneD=d=>[...matched.values()].includes(d);
+  const clickW=w=>{if(isDoneW(w))return;setSelW(w);};
+  const clickD=item=>{
+    if(!selW||isDoneD(item.def))return;
+    const correct=VOCAB_DEF_DATA.find(d=>d.word===selW)?.def===item.def;
+    if(correct){const nm=new Map(matched);nm.set(selW,item.def);setMatched(nm);setSelW(null);if(nm.size===VOCAB_DEF_DATA.length)setTimeout(()=>onDone(VOCAB_DEF_DATA.length,VOCAB_DEF_DATA.length),500);}
+    else{setWrongD(item.def);setTimeout(()=>{setWrongD(null);setSelW(null);},800);}
+  };
+  return(<div>
+    <div style={{background:"#fefce8",borderRadius:10,padding:"8px 14px",marginBottom:10,fontSize:13,color:"#92400e",fontWeight:700}}>📚 Lesson 1-2: Match the vocabulary word to its definition!</div>
+    <PBar done={matched.size} total={VOCAB_DEF_DATA.length} color="#d97706"/>
+    <p style={{fontSize:13,color:"#64748b",marginBottom:14}}>
+      {selW?`Selected: "${selW}" — click its matching definition!`:"Click a word, then click its correct definition."}<strong style={{color:"#d97706",marginLeft:8}}>{matched.size}/{VOCAB_DEF_DATA.length}</strong>
+    </p>
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10}}>
+      <div>
+        <div style={{fontSize:12,fontWeight:900,color:"#64748b",letterSpacing:1,marginBottom:8}}>WORDS</div>
+        {words.map(w=>{
+          const done=isDoneW(w),sel=selW===w;
+          return(<div key={w} onClick={()=>clickW(w)} style={{padding:"10px 14px",margin:"5px 0",borderRadius:10,border:`2px solid ${done?"#d97706":sel?"#3b82f6":"#e2e8f0"}`,background:done?"#fef9c3":sel?"#dbeafe":"white",cursor:done?"default":"pointer",fontWeight:800,fontSize:15,transition:"all .2s",opacity:done?.7:1}}>
+            {done?"✓ ":sel?"👉 ":""}{w}
+          </div>);
+        })}
+      </div>
+      <div>
+        <div style={{fontSize:12,fontWeight:900,color:"#64748b",letterSpacing:1,marginBottom:8}}>DEFINITIONS</div>
+        {shuffledDefs.map(item=>{
+          const done=isDoneD(item.def),wrong=wrongD===item.def;
+          return(<div key={item.def} onClick={()=>clickD(item)} className={wrong?"shake":""} style={{padding:"10px 14px",margin:"5px 0",borderRadius:10,border:`2px solid ${done?"#d97706":wrong?"#dc2626":selW?"#f59e0b":"#e2e8f0"}`,background:done?"#fef9c3":wrong?"#fee2e2":selW?"#fffbeb":"white",cursor:done?"default":"pointer",fontWeight:600,fontSize:13,lineHeight:1.5,transition:"all .2s",opacity:done?.7:1}}>
+            {done?"✓ ":""}{item.def}
+          </div>);
+        })}
+      </div>
+    </div>
+  </div>);
+}
+
+// 5. Superlatives MCQ (L3-4 Activity 1)
+function SuperlativesGame({onDone}){
+  const [idx,setIdx]=useState(0);const [picked,setPicked]=useState(null);const [score,setScore]=useState(0);
+  const choose=opt=>{
+    if(picked)return;const ok=opt===SUPER_DATA[idx].ans;const ns=ok?score+1:score;if(ok)setScore(ns);setPicked(opt);
+    setTimeout(()=>{setPicked(null);if(idx+1>=SUPER_DATA.length)onDone(ns,SUPER_DATA.length);else setIdx(i=>i+1);},1300);
+  };
+  const item=SUPER_DATA[idx];
+  return(<div>
+    <div style={{background:"#fdf4ff",borderRadius:10,padding:"8px 14px",marginBottom:10,fontSize:13,color:"#7e22ce",fontWeight:700}}>🗣️ Lesson 3-4: Superlative Adjectives</div>
+    <PBar done={idx} total={SUPER_DATA.length} color="#7c3aed"/>
+    <p style={{fontSize:13,color:"#64748b"}}>Question {idx+1} of {SUPER_DATA.length}</p>
+    <div style={{background:"#fdf4ff",border:"2px solid #d8b4fe",borderRadius:14,padding:"20px 18px",marginTop:10}}>
+      <p style={{fontSize:17,color:"#1e293b",lineHeight:1.7}}>{item.sent}</p>
+      <p style={{fontSize:13,color:"#7e22ce",marginTop:6}}>💡 {item.clue}</p>
+      <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:14}}>
+        {item.opts.map(opt=>{
+          let bg="#f3e8ff",col="#7e22ce",br="#d8b4fe";
+          if(picked){if(opt===item.ans){bg="#dcfce7";col="#15803d";br="#16a34a";}else if(opt===picked){bg="#fee2e2";col="#dc2626";br="#dc2626";}}
+          return(<button key={opt} onClick={()=>choose(opt)} disabled={!!picked} style={{background:bg,color:col,border:`2px solid ${br}`,borderRadius:10,padding:"9px 18px",fontSize:15,fontWeight:800,cursor:picked?"default":"pointer",transition:"all .2s"}}>{opt}</button>);
+        })}
+      </div>
+    </div>
+  </div>);
+}
+
+// 6. Ocean Word Sort (L5-6 — exact categories from slide)
+function OceanSortGame({onDone}){
+  const [remaining,setRemaining]=useState(()=>shuffle(OCEAN_SORT.items));
+  const [buckets,setBuckets]=useState([[],[],[]]);
+  const [cur,setCur]=useState(null);const [wrongB,setWrongB]=useState(null);const [score,setScore]=useState(0);
+  const CC=["#be185d","#0891b2","#059669"];
+  const place=ci=>{
+    if(!cur)return;
+    if(cur.c===ci){const ns=score+1;const nr=remaining.filter(w=>w!==cur);setScore(ns);setBuckets(b=>b.map((bk,i)=>i===ci?[...bk,cur]:bk));setRemaining(nr);setCur(null);if(nr.length===0)setTimeout(()=>onDone(ns,OCEAN_SORT.items.length),400);}
+    else{setWrongB(ci);setTimeout(()=>{setWrongB(null);setCur(null);},800);}
+  };
+  return(<div>
+    <div style={{background:"#f0f9ff",borderRadius:10,padding:"8px 14px",marginBottom:10,fontSize:13,color:"#0369a1",fontWeight:700}}>📖 Lesson 5-6: Sort the ocean vocabulary into the correct category!</div>
+    <PBar done={score} total={OCEAN_SORT.items.length} color="#0891b2"/>
+    <p style={{fontSize:13,color:"#64748b",marginBottom:10}}>Click a word, then click its category. <strong style={{color:"#0891b2"}}>{score}/{OCEAN_SORT.items.length} sorted</strong></p>
+    <div style={{display:"flex",flexWrap:"wrap",gap:8,padding:14,background:"#f8fafc",borderRadius:12,minHeight:50}}>
+      {remaining.map(item=>(
+        <span key={item.w} onClick={()=>setCur(item)} style={{padding:"7px 14px",borderRadius:8,cursor:"pointer",fontWeight:800,fontSize:15,background:cur===item?"#dbeafe":"#f1f5f9",border:`2px solid ${cur===item?"#3b82f6":"#e2e8f0"}`,color:cur===item?"#1e40af":"#374151",transition:"all .15s"}}>{item.w}</span>
+      ))}
+      {remaining.length===0&&<span style={{color:"#16a34a",fontWeight:800}}>🎉 All ocean words sorted!</span>}
+    </div>
+    {cur&&<div style={{padding:"8px 14px",background:"#dbeafe",borderRadius:8,marginTop:8,fontSize:14,color:"#1e40af",fontWeight:700}}>Selected: "<strong>{cur.w}</strong>" → click its category!</div>}
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10,marginTop:12}}>
+      {OCEAN_SORT.cats.map((cat,i)=>(
+        <div key={cat} onClick={()=>place(i)} className={wrongB===i?"shake":""} style={{minHeight:110,padding:10,borderRadius:12,cursor:cur?"pointer":"default",border:`2px solid ${wrongB===i?"#dc2626":cur?CC[i]:"#e2e8f0"}`,background:wrongB===i?"#fee2e2":cur?`${CC[i]}15`:"#f8fafc",transition:"all .2s"}}>
+          <div style={{fontWeight:900,fontSize:11,color:CC[i],marginBottom:8,lineHeight:1.3}}>{cat}</div>
+          {buckets[i].map(w=><div key={w.w} style={{fontSize:12,background:`${CC[i]}22`,color:CC[i],padding:"3px 7px",borderRadius:5,marginBottom:3,fontWeight:800}}>✓ {w.w}</div>)}
+        </div>
+      ))}
+    </div>
+  </div>);
+}
+
+// 7. Prepositions of Place (L5-6)
+function PrepositionsGame({onDone}){
+  const [idx,setIdx]=useState(0);const [picked,setPicked]=useState(null);const [score,setScore]=useState(0);
+  const choose=opt=>{
+    if(picked)return;const ok=opt===PREP_DATA[idx].ans;const ns=ok?score+1:score;if(ok)setScore(ns);setPicked(opt);
+    setTimeout(()=>{setPicked(null);if(idx+1>=PREP_DATA.length)onDone(ns,PREP_DATA.length);else setIdx(i=>i+1);},1500);
+  };
+  const item=PREP_DATA[idx];
+  return(<div>
+    <div style={{background:"#fff7ed",borderRadius:10,padding:"8px 14px",marginBottom:10,fontSize:13,color:"#c2410c",fontWeight:700}}>📖 Lesson 5-6: Prepositions of Place — in, on, under, above</div>
+    <PBar done={idx} total={PREP_DATA.length} color="#c2410c"/>
+    <p style={{fontSize:13,color:"#64748b"}}>Question {idx+1} of {PREP_DATA.length}</p>
+    <div style={{background:"#fff7ed",border:"2px solid #fed7aa",borderRadius:14,padding:"22px 18px",marginTop:10,textAlign:"center"}}>
+      <div style={{fontSize:52,marginBottom:12}}>{item.img}</div>
+      <p style={{fontSize:18,color:"#1e293b",lineHeight:1.7,fontWeight:700}}>{item.sent}</p>
+    </div>
+    <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:14,justifyContent:"center"}}>
+      {item.opts.map(opt=>{
+        let bg="#fff7ed",col="#c2410c",br="#fed7aa";
+        if(picked){if(opt===item.ans){bg="#dcfce7";col="#15803d";br="#16a34a";}else if(opt===picked){bg="#fee2e2";col="#dc2626";br="#dc2626";}}
+        return(<button key={opt} onClick={()=>choose(opt)} disabled={!!picked} style={{background:bg,color:col,border:`2px solid ${br}`,borderRadius:10,padding:"12px 26px",fontSize:18,fontWeight:900,cursor:picked?"default":"pointer",transition:"all .2s"}}>{opt}</button>);
+      })}
+    </div>
+    {picked&&<div style={{padding:"10px 16px",background:"#f0f9ff",borderRadius:10,fontSize:14,color:"#0369a1",marginTop:10}} className="pop-in">💡 {item.explain}</div>}
+  </div>);
+}
+
+// 8. Favourite Animal Speaking Scaffold (L3-4)
+function FavouriteAnimal({onDone}){
+  const [animal,setAnimal]=useState("");const [superlative,setSuperlative]=useState("");const [comparison,setComparison]=useState("");
+  const [reason,setReason]=useState("");const [loading,setLoading]=useState(false);const [feedback,setFeedback]=useState(null);
+  const sentence1=animal?`My favourite animal is the ${animal}.`:"";
+  const sentence2=superlative&&animal?`It is the ${superlative} animal because ${reason||"..."}. `:"";
+  const sentence3=comparison&&animal?`It is different from the ${comparison} because...`:"";
+  const fullText=[sentence1,sentence2,sentence3].filter(Boolean).join(" ");
+  const getAI=async()=>{
+    if(!fullText.trim())return;setLoading(true);setFeedback(null);
+    try{
+      const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:400,
+          system:"You are a warm, encouraging Grade 6 English teacher in the UAE. The student is practising the speaking scaffold from Lesson 3-4. Give 2-3 sentences of positive, specific feedback. Praise what is good, then suggest one small improvement. Be age-appropriate, warm and motivating.",
+          messages:[{role:"user",content:`Student's sentences about their favourite animal:\n"${fullText}"\n\nBrief feedback please.`}]})});
+      const d=await r.json();setFeedback(d.content?.[0]?.text||"Great sentences! Well done!");onDone(1,1);
+    }catch{setFeedback("Great work building your sentences! Share this with your teacher to practise speaking them aloud. 🌟");onDone(1,1);}
+    setLoading(false);
+  };
+  return(<div>
+    <div style={{background:"#fdf4ff",borderRadius:10,padding:"8px 14px",marginBottom:14,fontSize:13,color:"#7e22ce",fontWeight:700}}>🗣️ Lesson 3-4 Speaking Scaffold: My Favourite Animal</div>
+    <p style={{fontSize:14,color:"#64748b",marginBottom:14}}>Complete the sentence scaffold — then get AI feedback on your speaking sentences!</p>
+    {/* Animal selector */}
+    <div style={{marginBottom:12}}>
+      <label style={{fontSize:13,fontWeight:800,color:"#475569"}}>My favourite animal:</label>
+      <select value={animal} onChange={e=>setAnimal(e.target.value)} style={{display:"block",width:"100%",marginTop:4,padding:"8px 12px",borderRadius:8,border:"2px solid #e2e8f0",fontSize:15,outline:"none",background:"white",cursor:"pointer"}}>
+        <option value="">-- Choose an animal --</option>
+        {SPEAKING_SCAFFOLD.animals.map(a=><option key={a} value={a}>{a}</option>)}
+      </select>
+    </div>
+    {/* Superlative selector */}
+    <div style={{marginBottom:12}}>
+      <label style={{fontSize:13,fontWeight:800,color:"#475569"}}>It is the ___ animal because...</label>
+      <div style={{display:"flex",gap:8,marginTop:4,flexWrap:"wrap"}}>
+        <select value={superlative} onChange={e=>setSuperlative(e.target.value)} style={{flex:1,padding:"8px 12px",borderRadius:8,border:"2px solid #e2e8f0",fontSize:15,outline:"none",background:"white",cursor:"pointer",minWidth:160}}>
+          <option value="">-- Choose superlative --</option>
+          {SPEAKING_SCAFFOLD.superlatives.map(s=><option key={s} value={s}>{s}</option>)}
+        </select>
+        <input value={reason} onChange={e=>setReason(e.target.value)} placeholder="it can..." style={{flex:2,padding:"8px 12px",borderRadius:8,border:"2px solid #e2e8f0",fontSize:14,outline:"none",minWidth:140}}/>
+      </div>
+    </div>
+    {/* Comparison */}
+    <div style={{marginBottom:14}}>
+      <label style={{fontSize:13,fontWeight:800,color:"#475569"}}>It is different from the ___ because...</label>
+      <select value={comparison} onChange={e=>setComparison(e.target.value)} style={{display:"block",width:"100%",marginTop:4,padding:"8px 12px",borderRadius:8,border:"2px solid #e2e8f0",fontSize:15,outline:"none",background:"white",cursor:"pointer"}}>
+        <option value="">-- Choose a comparison animal --</option>
+        {SPEAKING_SCAFFOLD.comparisons.map(c=><option key={c} value={c}>{c}</option>)}
+      </select>
+    </div>
+    {/* Preview */}
+    {fullText&&<div style={{background:"#f0fdf4",border:"2px solid #86efac",borderRadius:12,padding:16,marginBottom:12}}>
+      <p style={{fontWeight:900,color:"#15803d",marginBottom:8,fontSize:14}}>✍️ Your Speaking Sentences:</p>
+      <p style={{fontSize:16,lineHeight:1.9,color:"#1e293b"}}>{sentence1&&<><span style={{fontWeight:700}}>My favourite animal is the {animal}.</span><br/></>}{sentence2&&<>{sentence2}<br/></>}{sentence3&&<>{sentence3}</>}</p>
+    </div>}
+    {feedback&&<div style={{background:"#eff6ff",border:"2px solid #93c5fd",borderRadius:12,padding:16,marginBottom:12}} className="pop-in">
+      <p style={{fontWeight:900,color:"#1d4ed8",marginBottom:8,fontSize:14}}>🤖 Teacher Feedback:</p>
+      <p style={{fontSize:15,lineHeight:1.7,color:"#1e293b"}}>{feedback}</p>
+    </div>}
+    <Btn onClick={getAI} disabled={loading||!animal||!superlative} color="#7c3aed" style={{marginTop:8}}>{loading?"Getting feedback... ⏳":"Get AI Teacher Feedback 🤖"}</Btn>
+  </div>);
+}
+
+// 9. True or False (updated with lesson-specific facts)
+function TrueFalseGame({onDone}){
+  const [idx,setIdx]=useState(0);const [chosen,setChosen]=useState(null);const [score,setScore]=useState(0);
+  const choose=val=>{
+    if(chosen!==null)return;const ok=val===TF_DATA[idx].a;const ns=ok?score+1:score;if(ok)setScore(ns);setChosen(val);
+    setTimeout(()=>{setChosen(null);if(idx+1>=TF_DATA.length)onDone(ns,TF_DATA.length);else setIdx(i=>i+1);},1600);
+  };
+  const item=TF_DATA[idx];
+  return(<div>
+    <PBar done={idx} total={TF_DATA.length} color="#dc2626"/>
+    <p style={{fontSize:13,color:"#64748b"}}>Statement {idx+1} of {TF_DATA.length}</p>
+    <div style={{background:"#f8fafc",borderRadius:14,padding:"26px 20px",marginTop:10,textAlign:"center",minHeight:110}}>
+      <p style={{fontSize:18,color:"#1e293b",lineHeight:1.7,fontStyle:"italic"}}>"{item.s}"</p>
+    </div>
+    <div style={{display:"flex",gap:12,justifyContent:"center",marginTop:16}}>
+      {[[true,"✅  TRUE","#16a34a"],[false,"❌  FALSE","#dc2626"]].map(([val,label,color])=>{
+        let bg=color;
+        if(chosen!==null){if(val===item.a)bg="#16a34a";else if(chosen===val)bg="#dc2626";else bg="#94a3b8";}
+        return(<button key={String(val)} onClick={()=>choose(val)} disabled={chosen!==null} style={{background:bg,color:"white",border:"none",borderRadius:12,padding:"14px 34px",fontSize:17,fontWeight:900,cursor:chosen!==null?"not-allowed":"pointer",transition:"all .2s"}}>{label}</button>);
+      })}
+    </div>
+    {chosen!==null&&<div style={{marginTop:14,padding:"12px 16px",borderRadius:10,background:chosen===item.a?"#dcfce7":"#fee2e2",fontSize:14,lineHeight:1.6}} className="pop-in">
+      <strong>{chosen===item.a?"✅ Correct! ":"❌ Not quite. "}</strong>{item.x}
+    </div>}
+  </div>);
+}
+
+// 10. Conjunction Challenge
+function ConjunctionGame({onDone}){
+  const CONJ_DATA=[
+    {a:"The cheetah is very fast",b:"it can catch prey easily",c:"so",ch:["so","but","although","unless"],x:"'So' shows a result — the cheetah's speed results in catching prey."},
+    {a:"The elephant is enormous",b:"it can still run surprisingly fast",c:"but",ch:["so","and","but","because"],x:"'But' shows contrast — we don't expect a huge animal to run fast!"},
+    {a:"We should recycle plastic",b:"reduce the waste we produce",c:"and",ch:["but","and","however","although"],x:"'And' connects two positive actions together."},
+    {a:"The viper lives in the desert",b:"it is hot and dry there",c:"because",ch:["so","but","because","although"],x:"'Because' gives the reason — the desert's heat explains why the viper lives there."},
+    {a:"Coral reefs are beautiful",b:"they are home to thousands of marine species",c:"and",ch:["but","and","although","however"],x:"'And' adds more information to what was already said."},
+  ];
+  const [idx,setIdx]=useState(0);const [picked,setPicked]=useState(null);const [score,setScore]=useState(0);
+  const choose=c=>{
+    if(picked)return;const ok=c===CONJ_DATA[idx].c;const ns=ok?score+1:score;if(ok)setScore(ns);setPicked(c);
+    setTimeout(()=>{setPicked(null);if(idx+1>=CONJ_DATA.length)onDone(ns,CONJ_DATA.length);else setIdx(i=>i+1);},1500);
+  };
+  const item=CONJ_DATA[idx];
+  return(<div>
+    <PBar done={idx} total={CONJ_DATA.length} color="#7c3aed"/>
+    <p style={{fontSize:13,color:"#64748b"}}>Question {idx+1} of {CONJ_DATA.length} — choose the best conjunction:</p>
+    <div style={{background:"#f8fafc",borderRadius:14,padding:"20px 18px",marginTop:10}}>
+      <p style={{fontSize:16,color:"#1e293b",lineHeight:1.8}}><em>{item.a}</em>{" "}<span style={{background:"#ede9fe",color:"#5b21b6",fontWeight:900,padding:"2px 9px",borderRadius:6}}>___</span>{" "}<em>{item.b}.</em></p>
+      <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:14}}>
+        {item.ch.map(c=>{
+          let bg="#f1f5f9",col="#374151",br="#e2e8f0";
+          if(picked){if(c===item.c){bg="#dcfce7";col="#15803d";br="#16a34a";}else if(c===picked){bg="#fee2e2";col="#dc2626";br="#dc2626";}}
+          return(<button key={c} onClick={()=>choose(c)} disabled={!!picked} style={{background:bg,color:col,border:`2px solid ${br}`,borderRadius:10,padding:"9px 20px",fontSize:16,fontWeight:800,cursor:picked?"default":"pointer",transition:"all .2s"}}>{c}</button>);
+        })}
+      </div>
+      {picked&&<p style={{marginTop:12,fontSize:14,color:"#475569",lineHeight:1.5}}>💡 {item.x}</p>}
+    </div>
+  </div>);
+}
+
+// 11. Vocabulary Flashcards (all 3 lessons)
+function VocabFlashcards({onDone}){
+  const [idx,setIdx]=useState(0);const [fl,setFl]=useState(false);
+  const next=()=>{setFl(false);setTimeout(()=>{if(idx+1>=FLASHCARD_DATA.length)onDone(FLASHCARD_DATA.length,FLASHCARD_DATA.length);else setIdx(i=>i+1);},200);};
+  const card=FLASHCARD_DATA[idx];
+  const lessonColors={"L1-2":"#16a34a","L3-4":"#7c3aed","L5-6":"#0891b2"};
+  return(<div style={{textAlign:"center"}}>
+    <PBar done={idx} total={FLASHCARD_DATA.length} color="#059669"/>
+    <p style={{fontSize:13,color:"#64748b",marginBottom:12}}>Card {idx+1} of {FLASHCARD_DATA.length}</p>
+    <div onClick={()=>setFl(f=>!f)} style={{minHeight:220,background:fl?"#f0fdf4":"#eff6ff",borderRadius:20,padding:28,cursor:"pointer",border:`3px solid ${fl?"#16a34a":"#3b82f6"}`,transition:"all .3s",display:"flex",flexDirection:"column",justifyContent:"center",alignItems:"center",gap:10}}>
+      <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:4}}>
+        <span style={{fontSize:11,fontWeight:900,padding:"2px 8px",borderRadius:999,background:`${lessonColors[card.lesson]}22`,color:lessonColors[card.lesson]}}>{card.lesson}</span>
+      </div>
+      <div style={{fontSize:52}}>{card.e}</div>
+      {!fl?(<><div style={{fontSize:30,fontWeight:900,color:"#1e40af"}}>{card.word}</div><div style={{fontSize:13,color:"#64748b"}}>👆 Tap to see the definition</div></>)
+        :(<><div style={{fontSize:16,color:"#15803d",fontWeight:700,lineHeight:1.6}}>{card.def}</div><div style={{fontSize:14,color:"#475569",fontStyle:"italic",marginTop:6}}>📝 "{card.ex}"</div></>)}
+    </div>
+    <div style={{display:"flex",gap:10,justifyContent:"center",marginTop:16}}>
+      <Btn onClick={()=>setFl(f=>!f)} color="#6366f1">{fl?"Show Word":"Show Definition"}</Btn>
+      <Btn onClick={next} color="#059669">{idx+1<FLASHCARD_DATA.length?"Next Card →":"All done! 🎉"}</Btn>
+    </div>
+  </div>);
+}
+
+// 12. Sentence Unscramble
+function SentenceUnscramble({onDone}){
+  const [idx,setIdx]=useState(0);const [bank,setBank]=useState(()=>shuffle(UNSCRM[0].w).map((w,i)=>({w,id:i})));
+  const [built,setBuilt]=useState([]);const [fb,setFb]=useState(null);const [score,setScore]=useState(0);
+  useEffect(()=>{setBank(shuffle(UNSCRM[idx].w).map((w,i)=>({w,id:i})));setBuilt([]);setFb(null);},[idx]);
+  const addW=item=>{if(fb)return;setBuilt(b=>[...b,item]);setBank(bk=>bk.filter(x=>x.id!==item.id));};
+  const remW=item=>{if(fb)return;setBank(bk=>[...bk,item]);setBuilt(b=>b.filter(x=>x.id!==item.id));};
+  const check=()=>{
+    const s=built.map(x=>x.w).join(" ");const ok=s===UNSCRM[idx].a;const ns=ok?score+1:score;if(ok)setScore(ns);setFb(ok?"ok":"no");
+    setTimeout(()=>{setFb(null);if(idx+1>=UNSCRM.length)onDone(ns,UNSCRM.length);else setIdx(i=>i+1);},1400);
+  };
+  return(<div>
+    <PBar done={idx} total={UNSCRM.length} color="#d97706"/>
+    <p style={{fontSize:13,color:"#64748b"}}>Sentence {idx+1} of {UNSCRM.length} — click words to build the sentence:</p>
+    <div style={{display:"flex",flexWrap:"wrap",gap:8,padding:14,background:"#f8fafc",borderRadius:12,minHeight:54,marginTop:10}}>
+      {bank.map(item=><span key={item.id} onClick={()=>addW(item)} style={{padding:"6px 13px",borderRadius:8,cursor:"pointer",fontWeight:800,fontSize:15,background:"#dbeafe",color:"#1e40af",border:"2px solid #93c5fd"}}>{item.w}</span>)}
+    </div>
+    <div style={{display:"flex",flexWrap:"wrap",gap:8,padding:14,minHeight:54,marginTop:10,borderRadius:12,border:`2px dashed ${fb==="ok"?"#16a34a":fb==="no"?"#dc2626":"#fbbf24"}`,background:fb==="ok"?"#dcfce7":fb==="no"?"#fee2e2":"#fffbeb"}}>
+      {built.length===0?<span style={{color:"#94a3b8"}}>Your sentence appears here...</span>:built.map(item=><span key={item.id} onClick={()=>remW(item)} style={{padding:"6px 13px",borderRadius:8,cursor:"pointer",fontWeight:800,fontSize:15,background:"#fef3c7",color:"#92400e",border:"2px solid #fcd34d"}}>{item.w}</span>)}
+    </div>
+    {fb&&<p style={{marginTop:8,fontWeight:800,color:fb==="ok"?"#16a34a":"#dc2626"}}>{fb==="ok"?"✅ Perfect sentence!":`❌ Correct: "${UNSCRM[idx].a}"`}</p>}
+    <div style={{display:"flex",gap:8,marginTop:12}}>
+      <Btn onClick={()=>{setBank(shuffle(UNSCRM[idx].w).map((w,i)=>({w,id:i})));setBuilt([]);}} disabled={!!fb} color="#6366f1">Reset 🔄</Btn>
+      <Btn onClick={check} disabled={built.length===0||!!fb} color="#d97706">Check ✓</Btn>
+    </div>
+  </div>);
+}
+
+// 13. Planet Earth Word Sort (Unit 9)
+function WordSortGame({onDone}){
+  const [remaining,setRemaining]=useState(()=>shuffle(PLANET_SORT.items));
+  const [buckets,setBuckets]=useState([[],[],[]]);const [cur,setCur]=useState(null);const [wrongB,setWrongB]=useState(null);const [score,setScore]=useState(0);
+  const CC=["#0369a1","#0891b2","#0f766e"];
+  const place=ci=>{
+    if(!cur)return;
+    if(cur.c===ci){const ns=score+1;const nr=remaining.filter(w=>w!==cur);setScore(ns);setBuckets(b=>b.map((bk,i)=>i===ci?[...bk,cur]:bk));setRemaining(nr);setCur(null);if(nr.length===0)setTimeout(()=>onDone(ns,PLANET_SORT.items.length),400);}
+    else{setWrongB(ci);setTimeout(()=>{setWrongB(null);setCur(null);},800);}
+  };
+  return(<div>
+    <PBar done={score} total={PLANET_SORT.items.length} color="#0891b2"/>
+    <p style={{fontSize:13,color:"#64748b",marginBottom:10}}>Click a word, then click its category. <strong style={{color:"#0891b2"}}>{score}/{PLANET_SORT.items.length} sorted</strong></p>
+    <div style={{display:"flex",flexWrap:"wrap",gap:8,padding:14,background:"#f8fafc",borderRadius:12,minHeight:50}}>
+      {remaining.map(item=><span key={item.w} onClick={()=>setCur(item)} style={{padding:"7px 14px",borderRadius:8,cursor:"pointer",fontWeight:800,fontSize:15,background:cur===item?"#dbeafe":"#f1f5f9",border:`2px solid ${cur===item?"#3b82f6":"#e2e8f0"}`,color:cur===item?"#1e40af":"#374151",transition:"all .15s"}}>{item.w}</span>)}
+      {remaining.length===0&&<span style={{color:"#16a34a",fontWeight:800}}>🎉 All sorted!</span>}
+    </div>
+    {cur&&<div style={{padding:"8px 14px",background:"#dbeafe",borderRadius:8,marginTop:8,fontSize:14,color:"#1e40af",fontWeight:700}}>Selected: "<strong>{cur.w}</strong>" → click its category!</div>}
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:10,marginTop:12}}>
+      {PLANET_SORT.cats.map((cat,i)=>(
+        <div key={cat} onClick={()=>place(i)} className={wrongB===i?"shake":""} style={{minHeight:110,padding:10,borderRadius:12,cursor:cur?"pointer":"default",border:`2px solid ${wrongB===i?"#dc2626":cur?CC[i]:"#e2e8f0"}`,background:wrongB===i?"#fee2e2":cur?`${CC[i]}15`:"#f8fafc",transition:"all .2s"}}>
+          <div style={{fontWeight:900,fontSize:11,color:CC[i],marginBottom:8,lineHeight:1.3}}>{cat}</div>
+          {buckets[i].map(w=><div key={w.w} style={{fontSize:12,background:`${CC[i]}22`,color:CC[i],padding:"3px 7px",borderRadius:5,marginBottom:3,fontWeight:800}}>✓ {w.w}</div>)}
+        </div>
+      ))}
+    </div>
+  </div>);
+}
+
+// 14. Good or Bad for Earth (Unit 9)
+function GoodBadGame({onDone}){
+  const [items]=useState(()=>shuffle(GB_DATA));const [idx,setIdx]=useState(0);const [chosen,setChosen]=useState(null);const [score,setScore]=useState(0);
+  const choose=g=>{
+    if(chosen!==null)return;const ok=g===items[idx].g;const ns=ok?score+1:score;if(ok)setScore(ns);setChosen(g);
+    setTimeout(()=>{setChosen(null);if(idx+1>=items.length)onDone(ns,items.length);else setIdx(i=>i+1);},1200);
+  };
+  if(idx>=items.length)return<ScoreCard score={score} total={items.length}/>;
+  const item=items[idx];
+  return(<div>
+    <PBar done={idx} total={items.length} color="#15803d"/>
+    <p style={{fontSize:13,color:"#64748b"}}>Action {idx+1} of {items.length}</p>
+    <div style={{background:"#f8fafc",borderRadius:16,padding:"26px 20px",textAlign:"center",marginTop:10}}>
+      <div style={{fontSize:30}}>🌍</div><p style={{fontSize:18,fontWeight:800,color:"#1e293b",marginTop:8,lineHeight:1.5}}>{item.t}</p>
+      <p style={{fontSize:14,color:"#64748b",marginTop:6}}>Is this good or bad for the Earth?</p>
+    </div>
+    <div style={{display:"flex",gap:12,justifyContent:"center",marginTop:16}}>
+      {[[true,"🌱  GOOD for Earth!","#16a34a"],[false,"☠️  BAD for Earth!","#dc2626"]].map(([val,label,color])=>{
+        let bg=color;if(chosen!==null){if(val===item.g)bg="#16a34a";else if(chosen===val)bg="#dc2626";else bg="#94a3b8";}
+        return(<button key={String(val)} onClick={()=>choose(val)} disabled={chosen!==null} style={{background:bg,color:"white",border:"none",borderRadius:12,padding:"14px 28px",fontSize:16,fontWeight:900,cursor:chosen!==null?"not-allowed":"pointer",transition:"all .2s"}}>{label}</button>);
+      })}
+    </div>
+    {chosen!==null&&<p style={{textAlign:"center",marginTop:12,fontWeight:800,fontSize:16,color:chosen===item.g?"#16a34a":"#dc2626"}} className="pop-in">{chosen===item.g?"✅ Correct!":`❌ This is actually ${item.g?"GOOD":"BAD"} for Earth.`}</p>}
+  </div>);
+}
+
+// 15. Past Simple Story Fill
+function PastSimpleFill({onDone}){
+  const [inps,setInps]=useState(PS_DATA.map(()=>""));const [checked,setChecked]=useState(false);const [score,setScore]=useState(0);
+  const checkAll=()=>{let s=0;PS_DATA.forEach((item,i)=>{if(inps[i].trim().toLowerCase()===item.ans.toLowerCase())s++;});setScore(s);setChecked(true);onDone(s,PS_DATA.length);};
+  return(<div>
+    <p style={{fontSize:14,color:"#64748b",marginBottom:12}}>Complete the story! Write the past simple form of each verb.</p>
+    <div style={{background:"#fffbeb",borderRadius:14,padding:20,border:"2px solid #fde68a"}}>
+      <p style={{fontWeight:900,color:"#92400e",marginBottom:14,fontSize:15}}>📖 A Weekend at the Nature Reserve</p>
+      {PS_DATA.map((item,i)=>{
+        const ok=checked&&inps[i].trim().toLowerCase()===item.ans.toLowerCase();const bad=checked&&!ok;
+        return(<div key={i} style={{marginBottom:14,fontSize:15,lineHeight:1.7,color:"#1e293b"}}>
+          {item.b}<input value={inps[i]} onChange={e=>setInps(v=>v.map((x,j)=>j===i?e.target.value:x))} disabled={checked} placeholder={`(${item.v})`}
+            style={{width:110,padding:"3px 8px",borderRadius:6,border:`2px solid ${ok?"#16a34a":bad?"#dc2626":"#93c5fd"}`,background:ok?"#dcfce7":bad?"#fee2e2":"white",fontSize:14,fontWeight:800,outline:"none",display:"inline-block",margin:"0 4px"}}/>
+          {item.a}{bad&&<span style={{fontSize:13,color:"#dc2626",marginLeft:8,fontWeight:700}}>→ {item.ans}</span>}
+          <span style={{fontSize:12,color:"#94a3b8",marginLeft:8}}>💡 {item.h}</span>
+        </div>);
+      })}
+    </div>
+    {!checked?<Btn onClick={checkAll} disabled={!inps.every(v=>v.trim())} color="#c2410c" style={{marginTop:14}}>Check All ✓</Btn>
+      :<ScoreCard score={score} total={PS_DATA.length} onRetry={()=>{setInps(PS_DATA.map(()=>""));setChecked(false);}}/>}
+  </div>);
+}
+
+// 16. Wh-Questions Builder
+function WhQuestions({onDone}){
+  const [idx,setIdx]=useState(0);const [bank,setBank]=useState(()=>shuffle(WH_DATA[0].w).map((w,i)=>({w,id:i})));
+  const [built,setBuilt]=useState([]);const [fb,setFb]=useState(null);const [score,setScore]=useState(0);
+  useEffect(()=>{setBank(shuffle(WH_DATA[idx].w).map((w,i)=>({w,id:i})));setBuilt([]);setFb(null);},[idx]);
+  const addW=item=>{if(fb)return;setBuilt(b=>[...b,item]);setBank(bk=>bk.filter(x=>x.id!==item.id));};
+  const remW=item=>{if(fb)return;setBank(bk=>[...bk,item]);setBuilt(b=>b.filter(x=>x.id!==item.id));};
+  const check=()=>{
+    const s=built.map(x=>x.w).join(" ");const ok=s===WH_DATA[idx].a;const ns=ok?score+1:score;if(ok)setScore(ns);setFb(ok?"ok":"no");
+    setTimeout(()=>{setFb(null);if(idx+1>=WH_DATA.length)onDone(ns,WH_DATA.length);else setIdx(i=>i+1);},1400);
+  };
+  return(<div>
+    <PBar done={idx} total={WH_DATA.length} color="#4f46e5"/>
+    <p style={{fontSize:13,color:"#64748b"}}>Question {idx+1} of {WH_DATA.length} — build the Wh-question:</p>
+    <div style={{display:"flex",flexWrap:"wrap",gap:8,padding:14,background:"#f0f9ff",borderRadius:12,minHeight:54,marginTop:10}}>
+      {bank.map(item=><span key={item.id} onClick={()=>addW(item)} style={{padding:"6px 13px",borderRadius:8,cursor:"pointer",fontWeight:800,fontSize:15,background:"#dbeafe",color:"#1e40af",border:"2px solid #93c5fd"}}>{item.w}</span>)}
+    </div>
+    <div style={{display:"flex",flexWrap:"wrap",gap:8,padding:14,minHeight:54,marginTop:10,borderRadius:12,border:`2px dashed ${fb==="ok"?"#16a34a":fb==="no"?"#dc2626":"#fbbf24"}`,background:fb==="ok"?"#dcfce7":fb==="no"?"#fee2e2":"#fffbeb"}}>
+      {built.length===0?<span style={{color:"#94a3b8"}}>Your question appears here...</span>:built.map(item=><span key={item.id} onClick={()=>remW(item)} style={{padding:"6px 13px",borderRadius:8,cursor:"pointer",fontWeight:800,fontSize:15,background:"#fef3c7",color:"#92400e",border:"2px solid #fcd34d"}}>{item.w}</span>)}
+    </div>
+    {fb&&<p style={{marginTop:8,fontWeight:800,color:fb==="ok"?"#16a34a":"#dc2626"}}>{fb==="ok"?"✅ Perfect question!":`❌ Correct: "${WH_DATA[idx].a}"`}</p>}
+    <div style={{display:"flex",gap:8,marginTop:12}}>
+      <Btn onClick={()=>{setBank(shuffle(WH_DATA[idx].w).map((w,i)=>({w,id:i})));setBuilt([]);}} disabled={!!fb} color="#6366f1">Reset 🔄</Btn>
+      <Btn onClick={check} disabled={built.length===0||!!fb} color="#4f46e5">Check ✓</Btn>
+    </div>
+  </div>);
+}
+
+// 17. Planet Earth Quiz
+function PlanetEarthQuiz({onDone}){
+  const [idx,setIdx]=useState(0);const [picked,setPicked]=useState(null);const [score,setScore]=useState(0);
+  const choose=opt=>{
+    if(picked)return;const ok=opt===PEQ[idx].a;const ns=ok?score+1:score;if(ok)setScore(ns);setPicked(opt);
+    setTimeout(()=>{setPicked(null);if(idx+1>=PEQ.length)onDone(ns,PEQ.length);else setIdx(i=>i+1);},1200);
+  };
+  const q=PEQ[idx];
+  return(<div>
+    <PBar done={idx} total={PEQ.length} color="#0e7490"/>
+    <p style={{fontSize:13,color:"#64748b"}}>Question {idx+1} of {PEQ.length}</p>
+    <MCQ question={q.q} opts={q.o} ans={q.a} onChoose={choose} picked={picked}/>
+  </div>);
+}
+
+// 18. Linking Words
+function LinkingWords({onDone}){
+  const [idx,setIdx]=useState(0);const [picked,setPicked]=useState(null);const [score,setScore]=useState(0);
+  const choose=opt=>{
+    if(picked)return;const ok=opt===LINK_DATA[idx].a;const ns=ok?score+1:score;if(ok)setScore(ns);setPicked(opt);
+    setTimeout(()=>{setPicked(null);if(idx+1>=LINK_DATA.length)onDone(ns,LINK_DATA.length);else setIdx(i=>i+1);},1600);
+  };
+  const item=LINK_DATA[idx];
+  return(<div>
+    <PBar done={idx} total={LINK_DATA.length} color="#6d28d9"/>
+    <p style={{fontSize:13,color:"#64748b"}}>Question {idx+1} of {LINK_DATA.length} — choose the best linking word:</p>
+    <div style={{background:"#f8fafc",borderRadius:14,padding:"20px 18px",marginTop:10}}>
+      <p style={{fontSize:16,color:"#1e293b",lineHeight:1.8,fontStyle:"italic"}}>"{item.s}"</p>
+      <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:14}}>
+        {item.o.map(opt=>{
+          let bg="#f1f5f9",col="#374151",br="#e2e8f0";
+          if(picked){if(opt===item.a){bg="#dcfce7";col="#15803d";br="#16a34a";}else if(opt===picked){bg="#fee2e2";col="#dc2626";br="#dc2626";}}
+          return(<button key={opt} onClick={()=>choose(opt)} disabled={!!picked} style={{background:bg,color:col,border:`2px solid ${br}`,borderRadius:10,padding:"9px 20px",fontSize:16,fontWeight:800,cursor:picked?"default":"pointer",transition:"all .2s"}}>{opt}</button>);
+        })}
+      </div>
+      {picked&&<p style={{marginTop:12,fontSize:14,color:"#475569",lineHeight:1.5}}>💡 {item.x}</p>}
+    </div>
+  </div>);
+}
+
+// 19. Word in Context
+function WordInContext({onDone}){
+  const [idx,setIdx]=useState(0);const [picked,setPicked]=useState(null);const [score,setScore]=useState(0);
+  const choose=opt=>{
+    if(picked)return;const ok=opt===CTX_DATA[idx].a;const ns=ok?score+1:score;if(ok)setScore(ns);setPicked(opt);
+    setTimeout(()=>{setPicked(null);if(idx+1>=CTX_DATA.length)onDone(ns,CTX_DATA.length);else setIdx(i=>i+1);},1600);
+  };
+  const item=CTX_DATA[idx];const parts=item.s.split(item.w);
+  return(<div>
+    <PBar done={idx} total={CTX_DATA.length} color="#b45309"/>
+    <p style={{fontSize:13,color:"#64748b"}}>Question {idx+1} of {CTX_DATA.length} — what does the highlighted word mean?</p>
+    <div style={{background:"#fefce8",border:"2px solid #fde68a",borderRadius:14,padding:"20px 18px",marginTop:10}}>
+      <p style={{fontSize:16,color:"#1e293b",lineHeight:1.8}}>{parts[0]}<span style={{background:"#fde68a",color:"#78350f",fontWeight:900,padding:"2px 7px",borderRadius:5}}>{item.w}</span>{parts[1]}</p>
+    </div>
+    <div style={{marginTop:12}}>{item.o.map(opt=>{
+      let br="#e2e8f0",bg="white";
+      if(picked){if(opt===item.a){bg="#dcfce7";br="#16a34a";}else if(opt===picked){bg="#fee2e2";br="#dc2626";}}
+      return(<div key={opt} onClick={()=>choose(opt)} style={{padding:"11px 16px",margin:"7px 0",borderRadius:9,border:`2px solid ${br}`,background:bg,cursor:picked?"default":"pointer",fontSize:15,fontWeight:700,transition:"all .2s"}}>
+        {picked&&opt===item.a?"✅ ":picked===opt?"❌ ":"◦ "}{opt}
+      </div>);
+    })}</div>
+    {picked&&<div style={{padding:"10px 16px",background:"#f0f9ff",borderRadius:10,fontSize:14,color:"#0369a1",marginTop:10}} className="pop-in">💡 {item.x}</div>}
+  </div>);
+}
+
+// 20. Summary Builder
+function SummaryBuilder({onDone}){
+  const [idx,setIdx]=useState(0);const [picked,setPicked]=useState(null);const [score,setScore]=useState(0);
+  const choose=i=>{
+    if(picked!==null)return;const ok=i===SUM_DATA[idx].b;const ns=ok?score+1:score;if(ok)setScore(ns);setPicked(i);
+    setTimeout(()=>{setPicked(null);if(idx+1>=SUM_DATA.length)onDone(ns,SUM_DATA.length);else setIdx(i=>i+1);},1600);
+  };
+  const item=SUM_DATA[idx];
+  return(<div>
+    <PBar done={idx} total={SUM_DATA.length} color="#0369a1"/>
+    <p style={{fontSize:13,color:"#64748b"}}>Text {idx+1} of {SUM_DATA.length} — choose the BEST summary:</p>
+    <div style={{background:"#f0f9ff",border:"2px solid #bae6fd",borderRadius:14,padding:18,marginTop:10}}>
+      <p style={{fontWeight:900,color:"#0369a1",marginBottom:10,fontSize:14}}>📖 Read this text:</p>
+      <p style={{fontSize:15,lineHeight:1.8,color:"#1e293b"}}>{item.t}</p>
+    </div>
+    <p style={{fontWeight:800,color:"#475569",marginTop:14,fontSize:15}}>Which is the best summary?</p>
+    {item.o.map((opt,i)=>{
+      let br="#e2e8f0",bg="white";if(picked!==null){if(i===item.b){bg="#dcfce7";br="#16a34a";}else if(i===picked){bg="#fee2e2";br="#dc2626";}}
+      return(<div key={i} onClick={()=>choose(i)} style={{padding:"13px 16px",margin:"8px 0",borderRadius:10,border:`2px solid ${br}`,background:bg,cursor:picked!==null?"default":"pointer",fontSize:15,lineHeight:1.5,fontWeight:600,transition:"all .2s"}}>
+        <span style={{fontWeight:900,marginRight:8,color:"#475569"}}>{"ABC"[i]}.</span>{picked!==null&&i===item.b?"✅ ":picked===i?"❌ ":""}{opt}
+      </div>);
+    })}
+  </div>);
+}
+
+// 21. Spelling Bee
+function SpellingBee({onDone}){
+  const SPELL_DATA=[
+    {c:"An animal that hunts and eats other animals (L1-2)",a:"predator",e:"🦁"},
+    {c:"The natural home of a plant or animal (L1-2)",a:"habitat",e:"🌿"},
+    {c:"To stay alive in difficult conditions (L1-2)",a:"survive",e:"🌵"},
+    {c:"The type of weather in a place (L1-2)",a:"climate",e:"☀️"},
+    {c:"Relating to the sea (L5-6)",a:"marine",e:"🌊"},
+    {c:"Long flexible arm on an octopus (L5-6)",a:"tentacle",e:"🐙"},
+    {c:"A sea creature with a shell, like a crab (L5-6)",a:"shellfish",e:"🦀"},
+    {c:"Underwater plants eaten by sea creatures (L5-6)",a:"algae",e:"🌾"},
+    {c:"Hard material on the ocean floor (L5-6)",a:"coral",e:"🪸"},
+    {c:"The protection of natural resources and wildlife",a:"conservation",e:"🌱"},
+  ];
+  const [idx,setIdx]=useState(0);const [inp,setInp]=useState("");const [fb,setFb]=useState(null);const [score,setScore]=useState(0);const [hint,setHint]=useState(false);const [att,setAtt]=useState(0);
+  const check=()=>{
+    if(!inp.trim()||fb)return;setAtt(a=>a+1);const ok=inp.trim().toLowerCase()===SPELL_DATA[idx].a.toLowerCase();const ns=ok?score+1:score;if(ok)setScore(ns);setFb(ok?"ok":"no");
+    setTimeout(()=>{setFb(null);setInp("");setHint(false);setAtt(0);if(idx+1>=SPELL_DATA.length)onDone(ns,SPELL_DATA.length);else setIdx(i=>i+1);},1400);
+  };
+  const item=SPELL_DATA[idx];const hintText=item.a.split("").map((c,i)=>i===0||i===item.a.length-1?c:"_").join("");
+  return(<div style={{textAlign:"center"}}>
+    <PBar done={idx} total={SPELL_DATA.length} color="#d97706"/>
+    <p style={{fontSize:13,color:"#64748b",marginBottom:12}}>Word {idx+1} of {SPELL_DATA.length}</p>
+    <div style={{background:"#fef9c3",border:"2px solid #fde68a",borderRadius:16,padding:28,marginTop:10}}>
+      <div style={{fontSize:52}}>{item.e}</div>
+      <p style={{fontSize:17,color:"#78350f",fontWeight:700,lineHeight:1.6,marginTop:10}}>{item.c}</p>
+      {hint&&<p style={{color:"#92400e",fontSize:16,fontFamily:"monospace",letterSpacing:6,marginTop:8,fontWeight:900}}>{hintText}</p>}
+    </div>
+    <input value={inp} onChange={e=>setInp(e.target.value)} onKeyDown={e=>e.key==="Enter"&&check()} disabled={!!fb} placeholder="Type the spelling..."
+      style={{width:"80%",padding:"12px 16px",marginTop:14,borderRadius:10,border:`2px solid ${fb==="ok"?"#16a34a":fb==="no"?"#dc2626":"#fde68a"}`,fontSize:16,textAlign:"center",outline:"none",background:fb==="ok"?"#dcfce7":fb==="no"?"#fee2e2":"white"}}/>
+    {fb&&<p style={{marginTop:8,fontWeight:800,color:fb==="ok"?"#16a34a":"#dc2626",fontSize:16}}>{fb==="ok"?"✅ Correct spelling!":`❌ The word is "${item.a}"`}</p>}
+    <div style={{display:"flex",gap:10,justifyContent:"center",marginTop:12}}>
+      {!hint&&att>=1&&!fb&&<Btn onClick={()=>setHint(true)} color="#f59e0b">💡 Hint</Btn>}
+      <Btn onClick={check} disabled={!inp.trim()||!!fb} color="#d97706">Check ✓</Btn>
+    </div>
+  </div>);
+}
+
+// 22. Adjective Descriptions Match (L1-2 Activity notes)
+function AdjectivesMatch({onDone}){
+  const [idx,setIdx]=useState(0);const [picked,setPicked]=useState(null);const [score,setScore]=useState(0);
+  const choose=opt=>{
+    if(picked)return;const ok=opt===ADJECTIVE_DESC_DATA[idx].animal;const ns=ok?score+1:score;if(ok)setScore(ns);setPicked(opt);
+    setTimeout(()=>{setPicked(null);if(idx+1>=ADJECTIVE_DESC_DATA.length)onDone(ns,ADJECTIVE_DESC_DATA.length);else setIdx(i=>i+1);},1200);
+  };
+  const item=ADJECTIVE_DESC_DATA[idx];
+  return(<div>
+    <div style={{background:"#f0fdf4",borderRadius:10,padding:"8px 14px",marginBottom:10,fontSize:13,color:"#15803d",fontWeight:700}}>🎧 Lesson 1-2: Listen and identify the animal from its adjectives!</div>
+    <PBar done={idx} total={ADJECTIVE_DESC_DATA.length} color="#16a34a"/>
+    <p style={{fontSize:13,color:"#64748b"}}>Description {idx+1} of {ADJECTIVE_DESC_DATA.length}</p>
+    <div style={{background:"#f0fdf4",border:"2px solid #86efac",borderRadius:14,padding:"22px 18px",marginTop:10,textAlign:"center"}}>
+      <p style={{fontSize:13,color:"#15803d",fontWeight:700,marginBottom:8}}>The animal is described as:</p>
+      <div style={{display:"flex",gap:8,justifyContent:"center",flexWrap:"wrap"}}>
+        {item.adj.map(a=><span key={a} style={{background:"#dcfce7",color:"#15803d",padding:"6px 14px",borderRadius:999,fontSize:17,fontWeight:900,border:"2px solid #86efac"}}>{a}</span>)}
+      </div>
+      <p style={{fontSize:14,color:"#15803d",marginTop:12,fontWeight:700}}>Which animal is being described?</p>
+    </div>
+    <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:14}}>
+      {item.opts.map(opt=>{
+        let bg="#f1f5f9",col="#374151",br="#e2e8f0";
+        if(picked){if(opt===item.animal){bg="#dcfce7";col="#15803d";br="#16a34a";}else if(opt===picked){bg="#fee2e2";col="#dc2626";br="#dc2626";}}
+        return(<button key={opt} onClick={()=>choose(opt)} disabled={!!picked} style={{background:bg,color:col,border:`2px solid ${br}`,borderRadius:10,padding:"10px 22px",fontSize:15,fontWeight:800,cursor:picked?"default":"pointer",transition:"all .2s"}}>{opt}</button>);
+      })}
+    </div>
+  </div>);
+}
+
+// 23. Can Do Self-Assessment
+function CanDoAssessment({onDone}){
+  const grouped={};CANDO.forEach(item=>{if(!grouped[item.sk])grouped[item.sk]=[];grouped[item.sk].push(item.i);});
+  const [ratings,setRatings]=useState({});const [submitted,setSubmitted]=useState(false);
+  const setR=(i,v)=>setRatings(r=>({...r,[i]:v}));
+  const allRated=CANDO.every((_,i)=>ratings[i]);
+  const submit=()=>{setSubmitted(true);onDone(Object.values(ratings).filter(r=>r>=3).length,CANDO.length);};
+  const labels=[["😕","Not yet"],["🤔","Trying"],["😊","Almost"],["😄","Yes!"],["🌟","Confident!"]];
+  if(submitted){
+    const conf=Object.values(ratings).filter(r=>r>=4).length;const practice=Object.values(ratings).filter(r=>r<=2).length;
+    return(<div style={{textAlign:"center",padding:20}} className="pop-in">
+      <div style={{fontSize:56}}>⭐</div><h3 style={{color:"#1e293b",marginTop:10}}>Self-Assessment Complete!</h3>
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12,maxWidth:380,margin:"20px auto 0"}}>
+        <div style={{background:"#dcfce7",borderRadius:12,padding:16}}><div style={{fontSize:28,fontWeight:900,color:"#16a34a"}}>{conf}</div><div style={{color:"#15803d",fontSize:13,fontWeight:700}}>Confident skills 🌟</div></div>
+        <div style={{background:"#fef9c3",borderRadius:12,padding:16}}><div style={{fontSize:28,fontWeight:900,color:"#ca8a04"}}>{practice}</div><div style={{color:"#92400e",fontSize:13,fontWeight:700}}>Keep practising 💪</div></div>
+      </div>
+      <p style={{color:"#475569",marginTop:16,fontSize:15,lineHeight:1.6}}>Share this with your teacher to get extra support where you need it!</p>
+    </div>);
+  }
+  return(<div>
+    <p style={{fontSize:14,color:"#64748b",marginBottom:14}}>Rate yourself honestly for each lesson outcome — there are no wrong answers! 🌟</p>
+    {Object.entries(grouped).map(([sk,items])=>(
+      <div key={sk} style={{marginBottom:20}}>
+        <h4 style={{color:"#1e293b",borderBottom:"2px solid #e2e8f0",paddingBottom:6,marginBottom:10,fontSize:15,fontWeight:900}}>{sk}</h4>
+        {items.map((item,li)=>{
+          const gi=CANDO.findIndex(d=>d.i===item);
+          return(<div key={li} style={{marginBottom:12,background:"#f8fafc",borderRadius:10,padding:12}}>
+            <p style={{fontSize:14,color:"#374151",marginBottom:8,lineHeight:1.5}}>{item}</p>
+            <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
+              {labels.map(([em,lbl],ri)=>(
+                <button key={ri} onClick={()=>setR(gi,ri+1)} style={{padding:"5px 10px",borderRadius:6,border:"2px solid",borderColor:ratings[gi]===ri+1?"#3b82f6":"#e2e8f0",background:ratings[gi]===ri+1?"#dbeafe":"white",color:ratings[gi]===ri+1?"#1e40af":"#64748b",cursor:"pointer",fontSize:12,fontWeight:ratings[gi]===ri+1?900:600}}>
+                  {em} {lbl}
+                </button>
+              ))}
+            </div>
+          </div>);
+        })}
+      </div>
+    ))}
+    <Btn onClick={submit} disabled={!allRated} color="#0f766e">Submit My Self-Assessment ✓</Btn>
+  </div>);
+}
+
+// 24. Grammar Spinner
+function GrammarSpinner({onDone}){
+  const [spinning,setSpinning]=useState(false);const [current,setCurrent]=useState(null);const [answer,setAnswer]=useState("");const [revealed,setRevealed]=useState(false);const [count,setCount]=useState(0);
+  const spin=()=>{
+    setSpinning(true);setAnswer("");setRevealed(false);let i=0;
+    const iv=setInterval(()=>{setCurrent(SPIN_DATA[Math.floor(Math.random()*SPIN_DATA.length)]);i++;if(i>16){clearInterval(iv);setSpinning(false);}},80);
+  };
+  const done=()=>{const nc=count+1;setCount(nc);setAnswer("");setRevealed(false);setCurrent(null);if(nc>=5)onDone(5,5);};
+  return(<div style={{textAlign:"center"}}>
+    <p style={{fontSize:14,color:"#64748b"}}>Spin the wheel for a grammar challenge! Complete 5 spins. <strong style={{color:"#3b82f6"}}>({count}/5 done)</strong></p>
+    <div onClick={!spinning?spin:undefined} style={{width:170,height:170,borderRadius:"50%",margin:"20px auto",background:spinning?"#fde68a":current?"#dbeafe":"#f1f5f9",border:"4px solid #3b82f6",display:"flex",alignItems:"center",justifyContent:"center",cursor:spinning?"wait":"pointer",transition:"background .15s",fontSize:current?13:22,fontWeight:900,color:"#1e293b",padding:16,boxSizing:"border-box",lineHeight:1.3,transform:spinning?"rotate(10deg)":""}}>
+      {spinning?"🎰":current?current.n:"🔄 Tap to Spin!"}
+    </div>
+    {current&&!spinning&&(<div style={{background:"#f0f9ff",border:"2px solid #bae6fd",borderRadius:14,padding:18,textAlign:"left",marginTop:8}} className="fade-up">
+      <p style={{fontWeight:900,color:"#0369a1",marginBottom:8,fontSize:15}}>🎯 Grammar: {current.n}</p>
+      <p style={{fontSize:16,color:"#1e293b",marginBottom:12,lineHeight:1.6}}>{current.q}</p>
+      <textarea value={answer} onChange={e=>setAnswer(e.target.value)} placeholder="Write your sentence here..." rows={2} style={{width:"100%",padding:10,borderRadius:8,border:"2px solid #e2e8f0",fontSize:15,outline:"none",resize:"none",boxSizing:"border-box"}}/>
+      {!revealed&&answer.trim()&&<Btn onClick={()=>setRevealed(true)} color="#f59e0b" style={{marginTop:8}}>See Example 💡</Btn>}
+      {revealed&&<div style={{background:"#fef9c3",borderRadius:8,padding:10,marginTop:8}} className="pop-in"><strong style={{color:"#92400e"}}>Example answer:</strong><p style={{color:"#1e293b",margin:"4px 0 0",fontStyle:"italic"}}>{current.eg}</p></div>}
+      {(revealed||answer.trim())&&<Btn onClick={done} color="#16a34a" style={{marginTop:10}}>{count<4?"Next Spin! →":"Finish! 🎉"}</Btn>}
+    </div>)}
+  </div>);
+}
+
+// 25. Food Chain Sequencing (L5-6)
+function FoodChainGame({onDone}){
+  const data=FOOD_CHAIN_DATA[0];
+  const [order,setOrder]=useState(()=>shuffle(data.steps).map((s,i)=>({s,id:i})));
+  const [checked,setChecked]=useState(false);
+  const moveUp=i=>{if(i===0||checked)return;const a=[...order];[a[i],a[i-1]]=[a[i-1],a[i]];setOrder(a);};
+  const moveDown=i=>{if(i===order.length-1||checked)return;const a=[...order];[a[i],a[i+1]]=[a[i+1],a[i]];setOrder(a);};
+  const check=()=>{
+    const ok=order.map((x,i)=>x.s===data.correct[i]).every(Boolean);
+    setChecked(true);onDone(ok?1:0,1);
+  };
+  const isCorrect=i=>checked&&order[i].s===data.correct[i];
+  const isWrong=i=>checked&&order[i].s!==data.correct[i];
+  return(<div>
+    <div style={{background:"#f0f9ff",borderRadius:10,padding:"8px 14px",marginBottom:10,fontSize:13,color:"#0369a1",fontWeight:700}}>📖 Lesson 5-6: Put the ocean food chain in the correct order!</div>
+    <p style={{fontSize:14,color:"#64748b",marginBottom:12}}>Use the arrows ↑ ↓ to move each sentence up or down. Add the time connective (First, Then, Finally) at the start of each sentence.</p>
+    {order.map((item,i)=>(
+      <div key={item.id} style={{display:"flex",alignItems:"center",gap:10,marginBottom:10}}>
+        <div style={{display:"flex",flexDirection:"column",gap:2}}>
+          <button onClick={()=>moveUp(i)} disabled={i===0||checked} style={{background:i===0||checked?"#e2e8f0":"#dbeafe",color:i===0||checked?"#94a3b8":"#1e40af",border:"none",borderRadius:6,width:28,height:28,cursor:i===0||checked?"not-allowed":"pointer",fontWeight:900,fontSize:14}}>↑</button>
+          <button onClick={()=>moveDown(i)} disabled={i===order.length-1||checked} style={{background:i===order.length-1||checked?"#e2e8f0":"#dbeafe",color:i===order.length-1||checked?"#94a3b8":"#1e40af",border:"none",borderRadius:6,width:28,height:28,cursor:i===order.length-1||checked?"not-allowed":"pointer",fontWeight:900,fontSize:14}}>↓</button>
+        </div>
+        <div style={{flex:1,padding:"12px 16px",borderRadius:10,border:`2px solid ${isCorrect(i)?"#16a34a":isWrong(i)?"#dc2626":"#e2e8f0"}`,background:isCorrect(i)?"#dcfce7":isWrong(i)?"#fee2e2":"white",fontSize:15,fontWeight:700,color:"#1e293b",display:"flex",alignItems:"center",gap:10}}>
+          <span style={{background:isCorrect(i)?"#16a34a":isWrong(i)?"#dc2626":"#94a3b8",color:"white",borderRadius:"50%",width:24,height:24,display:"inline-flex",alignItems:"center",justifyContent:"center",fontSize:12,fontWeight:900,flexShrink:0}}>{i+1}</span>
+          <span style={{color:"#7c3aed",fontWeight:900,marginRight:4}}>{data.connectors[i]},</span>{item.s}
+        </div>
+        {isCorrect(i)&&<span style={{color:"#16a34a",fontSize:20}}>✓</span>}
+        {isWrong(i)&&<span style={{color:"#dc2626",fontSize:20}}>✗</span>}
+      </div>
+    ))}
+    {checked&&<div style={{background:order.map((x,i)=>x.s===data.correct[i]).every(Boolean)?"#dcfce7":"#fef9c3",borderRadius:12,padding:14,marginTop:10}} className="pop-in">
+      {order.map((x,i)=>x.s===data.correct[i]).every(Boolean)
+        ?<p style={{color:"#15803d",fontWeight:800}}>🌟 Perfect order! Well done!</p>
+        :<><p style={{color:"#92400e",fontWeight:800,marginBottom:6}}>💡 Correct order:</p>{data.correct.map((s,i)=><p key={i} style={{fontSize:14,color:"#1e293b",marginBottom:4}}><strong style={{color:"#7c3aed"}}>{data.connectors[i]},</strong> {s}</p>)}</>}
+    </div>}
+    {!checked&&<Btn onClick={check} color="#0891b2" style={{marginTop:10}}>Check Order ✓</Btn>}
+  </div>);
+}
+
+// ═══════════════════════════════════════════════════
+// ACTIVITY REGISTRY
+// ═══════════════════════════════════════════════════
+const ACTIVITIES=[
+  {id:1,title:"Habitat Match (Track 42)",emoji:"🦗",skill:"Listening",unit:"L1-2",color:"#16a34a",desc:"Match the Track 42 animals to their correct habitats from the listening audio.",comp:HabitatMatch},
+  {id:2,title:"Animal Identification",emoji:"🎧",skill:"Listening",unit:"L1-2",color:"#059669",desc:"Read animal descriptions from Track 42 and identify which animal is described.",comp:Track42Quiz},
+  {id:3,title:"Vocabulary Definitions",emoji:"🔤",skill:"Vocabulary",unit:"L1-2",color:"#d97706",desc:"Match each vocabulary word (predator, prey, habitat...) to its correct definition.",comp:VocabDefsGame},
+  {id:4,title:"Adjective Animal Match",emoji:"🐻",skill:"Listening",unit:"L1-2",color:"#0891b2",desc:"Three adjectives are given (big, grey, dangerous) — which animal is described?",comp:AdjectivesMatch},
+  {id:5,title:"Comparatives Fill-in",emoji:"📊",skill:"Grammar",unit:"L1-2",color:"#2563eb",desc:"Fill in the correct comparative form (faster, more dangerous, colder...).",comp:ComparativesGame},
+  {id:6,title:"True or False?",emoji:"✅",skill:"Comprehension",unit:"L1-2 to L5-6",color:"#dc2626",desc:"Are these facts from the lessons true or false? Test your knowledge!",comp:TrueFalseGame},
+  {id:7,title:"Superlatives Challenge",emoji:"🏆",skill:"Grammar",unit:"L3-4",color:"#7c3aed",desc:"Choose the correct superlative (biggest, fastest, most dangerous) from Lesson 3-4.",comp:SuperlativesGame},
+  {id:8,title:"Favourite Animal Builder",emoji:"🗣️",skill:"Speaking",unit:"L3-4",color:"#be185d",desc:"Build your 'My Favourite Animal' speaking sentences using the L3-4 scaffold and get AI feedback!",comp:FavouriteAnimal},
+  {id:9,title:"Ocean Word Sort",emoji:"🌊",skill:"Vocabulary",unit:"L5-6",color:"#0891b2",desc:"Sort ocean words into: Animals & Body Parts, Environment & Water, or General Sea Words.",comp:OceanSortGame},
+  {id:10,title:"Prepositions of Place",emoji:"📍",skill:"Grammar",unit:"L5-6",color:"#c2410c",desc:"Choose the right preposition (in, on, under, above) to describe where ocean creatures are.",comp:PrepositionsGame},
+  {id:11,title:"Food Chain Sequencing",emoji:"🔗",skill:"Reading",unit:"L5-6",color:"#0369a1",desc:"Put the ocean food chain sentences in the correct order using First, Then, Finally.",comp:FoodChainGame},
+  {id:12,title:"Conjunction Challenge",emoji:"⛓️",skill:"Grammar",unit:"Unit 8",color:"#6366f1",desc:"Choose the best conjunction (and, but, so, because) to connect the ideas.",comp:ConjunctionGame},
+  {id:13,title:"Vocabulary Flashcards",emoji:"🃏",skill:"Vocabulary",unit:"L1-2, L3-4, L5-6",color:"#059669",desc:"Flip cards to learn all key vocabulary from Lessons 1-2, 3-4 and 5-6.",comp:VocabFlashcards},
+  {id:14,title:"Sentence Unscramble",emoji:"🔀",skill:"Grammar",unit:"All Lessons",color:"#f59e0b",desc:"Click words in the correct order to build sentences from all three lessons.",comp:SentenceUnscramble},
+  {id:15,title:"Planet Earth Quiz",emoji:"🌍",skill:"Comprehension",unit:"Unit 9",color:"#0e7490",desc:"Test your knowledge of Planet Earth topics from Unit 9.",comp:PlanetEarthQuiz},
+  {id:16,title:"Planet Earth Word Sort",emoji:"🏔️",skill:"Vocabulary",unit:"Unit 9",color:"#0369a1",desc:"Sort landforms, weather terms and environmental problems into the correct category.",comp:WordSortGame},
+  {id:17,title:"Good or Bad for Earth?",emoji:"♻️",skill:"Critical Thinking",unit:"Unit 9",color:"#15803d",desc:"Decide whether each action is good or bad for our planet Earth.",comp:GoodBadGame},
+  {id:18,title:"Past Simple Story Fill",emoji:"📖",skill:"Grammar",unit:"Unit 9",color:"#b45309",desc:"Complete a past experience story using the correct past simple verb forms.",comp:PastSimpleFill},
+  {id:19,title:"Wh-Questions Builder",emoji:"❓",skill:"Grammar",unit:"Unit 9",color:"#4f46e5",desc:"Click words in order to build correct Wh-questions about animals and nature.",comp:WhQuestions},
+  {id:20,title:"Linking Words Challenge",emoji:"🔗",skill:"Grammar",unit:"Unit 9",color:"#6d28d9",desc:"Choose the best linking word: however, although, therefore, because.",comp:LinkingWords},
+  {id:21,title:"Word in Context",emoji:"🔍",skill:"Reading Strategy",unit:"Units 8 & 9",color:"#92400e",desc:"Use context clues to guess the meaning of highlighted vocabulary words.",comp:WordInContext},
+  {id:22,title:"Summary Builder",emoji:"📝",skill:"Reading",unit:"Units 8 & 9",color:"#1d4ed8",desc:"Read a short text and choose the best summary from three options.",comp:SummaryBuilder},
+  {id:23,title:"Spelling Bee",emoji:"🐝",skill:"Spelling",unit:"L1-2 & L5-6",color:"#d97706",desc:"Read the clue and type the correct spelling — includes vocabulary from all lessons!",comp:SpellingBee},
+  {id:24,title:"Can Do Self-Assessment",emoji:"⭐",skill:"Reflection",unit:"L1-2, L3-4, L5-6",color:"#0f766e",desc:"Rate your confidence for each lesson outcome and track your progress.",comp:CanDoAssessment},
+  {id:25,title:"Grammar Spinner",emoji:"🎰",skill:"Grammar",unit:"All Lessons",color:"#1d4ed8",desc:"Spin for a random grammar challenge from all lessons. Complete 5 spins!",comp:GrammarSpinner},
+];
+
+// Lesson tags for colour coding
+const LESSON_COLORS={"L1-2":"#16a34a","L3-4":"#7c3aed","L5-6":"#0891b2","Unit 8":"#f59e0b","Unit 9":"#0e7490","Units 8 & 9":"#6366f1","All Lessons":"#374151","L1-2, L3-4, L5-6":"#be185d","L1-2, L3-4, L5-6":"#be185d","L1-2 & L5-6":"#d97706","L1-2 to L5-6":"#dc2626"};
+
+// ═══════════════════════════════════════════════════
+// MAIN APP
+// ═══════════════════════════════════════════════════
+function App(){
+  const [active,setActive]=useState(null);const [scores,setScores]=useState({});const [completed,setCompleted]=useState(new Set());
+  const handleDone=(id,score,total)=>{
+    setScores(s=>{const ex=s[id];if(!ex||score>ex.score)return{...s,[id]:{score,total}};return s;});
+    setCompleted(c=>new Set([...c,id]));
+  };
+
+  if(active){
+    const act=ACTIVITIES.find(a=>a.id===active);const Comp=act.comp;const sc=scores[active];
+    return(<div style={{maxWidth:700,margin:"0 auto",padding:"16px 12px",fontFamily:"'Nunito',sans-serif"}}>
+      <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:16,padding:"14px 18px",background:act.color,borderRadius:16,color:"white",boxShadow:"0 4px 20px rgba(0,0,0,.15)"}}>
+        <button onClick={()=>setActive(null)} style={{background:"rgba(255,255,255,.25)",border:"none",borderRadius:8,padding:"7px 14px",color:"white",cursor:"pointer",fontSize:14,fontWeight:800}}>← Back</button>
+        <span style={{fontSize:26}}>{act.emoji}</span>
+        <div style={{flex:1}}><div style={{fontWeight:900,fontSize:17}}>{act.title}</div><div style={{fontSize:12,opacity:.9}}>{act.skill} • {act.unit}</div></div>
+        {sc&&<div style={{background:"rgba(255,255,255,.25)",borderRadius:10,padding:"5px 12px",fontSize:14,fontWeight:900}}>{sc.score}/{sc.total} {sc.score===sc.total?"🌟":sc.score>=sc.total*.7?"👍":"💪"}</div>}
+      </div>
+      <div style={{background:"white",borderRadius:18,padding:"22px 18px",boxShadow:"0 2px 16px rgba(0,0,0,.08)"}}>
+        <Comp onDone={(s,t)=>handleDone(act.id,s,t)}/>
+      </div>
+    </div>);
+  }
+
+  const done=completed.size;
+  const byUnit={"Lessons 1-2":[],"Lesson 3-4":[],"Lesson 5-6":[],"Unit 9":[],"Cross-Unit":[]};
+  ACTIVITIES.forEach(a=>{
+    if(["L1-2","L1-2 to L5-6"].some(t=>a.unit===t)||a.unit.includes("L1-2")&&!a.unit.includes("L5-6"))byUnit["Lessons 1-2"].push(a);
+    else if(a.unit.includes("L3-4")&&!a.unit.includes("L1-2"))byUnit["Lesson 3-4"].push(a);
+    else if(a.unit.includes("L5-6")&&!a.unit.includes("L1-2"))byUnit["Lesson 5-6"].push(a);
+    else if(a.unit.includes("Unit 9")||a.unit.includes("unit 9"))byUnit["Unit 9"].push(a);
+    else byUnit["Cross-Unit"].push(a);
+  });
+
+  return(<div style={{maxWidth:780,margin:"0 auto",padding:"16px 12px",fontFamily:"'Nunito',sans-serif"}}>
+    {/* HEADER */}
+    <div style={{textAlign:"center",padding:"28px 20px 24px",background:"linear-gradient(135deg,#1e40af 0%,#7c3aed 100%)",borderRadius:24,color:"white",marginBottom:20,boxShadow:"0 6px 30px rgba(30,64,175,.35)"}}>
+      <div style={{fontSize:44}}>🎓</div>
+      <h1 style={{margin:"8px 0 4px",fontSize:24,fontWeight:900}}>Grade 6 English — Week 1 Activities</h1>
+      <p style={{margin:"0 0 4px",opacity:.9,fontSize:14}}>Lessons 1-2 · 3-4 · 5-6 &nbsp;|&nbsp; Animals Around the World • My Favourite Animal • Ocean Creatures</p>
+      <p style={{margin:"0 0 16px",opacity:.75,fontSize:13}}>Term 3 · Unit 8 Animals & Unit 9 Planet Earth</p>
+      <div style={{display:"inline-flex",gap:24,background:"rgba(255,255,255,.18)",borderRadius:14,padding:"10px 24px"}}>
+        {[[ACTIVITIES.length,"Activities","📚"],[done,"Completed","✅"],[ACTIVITIES.length-done,"Remaining","🔥"]].map(([n,lbl,e])=>(
+          <div key={lbl} style={{textAlign:"center"}}><div style={{fontSize:24,fontWeight:900}}>{n}</div><div style={{fontSize:11,opacity:.85}}>{e} {lbl}</div></div>
+        ))}
+      </div>
+    </div>
+
+    {/* LESSON LEGEND */}
+    <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10,marginBottom:18}}>
+      {[["🎧 Lesson 1-2","Animals Around the World · Listening","#16a34a"],["🗣️ Lesson 3-4","My Favourite Animal · Speaking","#7c3aed"],["📖 Lesson 5-6","Ocean Creatures · Reading","#0891b2"]].map(([t,d,c])=>(
+        <div key={t} style={{background:"white",borderRadius:12,padding:"10px 14px",border:`2px solid ${c}22`,borderLeft:`4px solid ${c}`}}>
+          <div style={{fontWeight:900,fontSize:13,color:c}}>{t}</div>
+          <div style={{fontSize:11,color:"#64748b",marginTop:2}}>{d}</div>
+        </div>
+      ))}
+    </div>
+
+    {/* ACTIVITY GRID — grouped by lesson */}
+    {[["🎧 Lesson 1-2: Animals Around the World","Lessons 1-2","#16a34a"],["🗣️ Lesson 3-4: My Favourite Animal","Lesson 3-4","#7c3aed"],["📖 Lesson 5-6: Ocean Creatures","Lesson 5-6","#0891b2"],["🌍 Unit 9: Planet Earth","Unit 9","#0e7490"],["⚡ Cross-Unit Practice","Cross-Unit","#6366f1"]].map(([heading,key,hc])=>{
+      const acts=byUnit[key];if(!acts||acts.length===0)return null;
+      return(<div key={key} style={{marginBottom:20}}>
+        <h2 style={{fontSize:16,fontWeight:900,color:hc,marginBottom:12,padding:"6px 14px",background:`${hc}12`,borderRadius:8,borderLeft:`4px solid ${hc}`}}>{heading}</h2>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(200px,1fr))",gap:12}}>
+          {acts.map(act=>{
+            const d=completed.has(act.id);const sc=scores[act.id];
+            return(<div key={act.id} onClick={()=>setActive(act.id)} style={{background:"white",borderRadius:16,padding:"16px 14px",cursor:"pointer",border:`2px solid ${d?act.color:"#e2e8f0"}`,boxShadow:d?`0 4px 16px ${act.color}30`:"0 1px 4px rgba(0,0,0,.05)",transition:"all .2s",position:"relative",overflow:"hidden"}}
+              onMouseEnter={e=>{e.currentTarget.style.transform="translateY(-3px)";e.currentTarget.style.boxShadow=`0 8px 22px ${act.color}30`;}}
+              onMouseLeave={e=>{e.currentTarget.style.transform="";e.currentTarget.style.boxShadow=d?`0 4px 16px ${act.color}30`:"0 1px 4px rgba(0,0,0,.05)";}}>
+              {d&&<div style={{position:"absolute",top:10,right:10,background:act.color,color:"white",borderRadius:"50%",width:22,height:22,display:"flex",alignItems:"center",justifyContent:"center",fontSize:12,fontWeight:900}}>✓</div>}
+              <div style={{fontSize:32,marginBottom:8}}>{act.emoji}</div>
+              <div style={{fontWeight:900,color:"#1e293b",fontSize:13,lineHeight:1.3,marginBottom:6}}>{act.title}</div>
+              <span style={{fontSize:11,background:`${act.color}18`,color:act.color,padding:"3px 9px",borderRadius:999,fontWeight:800}}>{act.skill}</span>
+              <p style={{fontSize:12,color:"#6b7280",marginTop:8,lineHeight:1.4}}>{act.desc}</p>
+              {sc&&<div style={{marginTop:8,fontSize:13,fontWeight:900,color:act.color}}>Score: {sc.score}/{sc.total} {sc.score===sc.total?"🌟":""}</div>}
+              <div style={{marginTop:10,padding:"7px 12px",background:act.color,borderRadius:8,color:"white",fontSize:13,fontWeight:800,textAlign:"center"}}>Play →</div>
+            </div>);
+          })}
+        </div>
+      </div>);
+    })}
+
+    {done===ACTIVITIES.length&&<div style={{textAlign:"center",marginTop:24,padding:24,background:"linear-gradient(135deg,#16a34a,#059669)",borderRadius:18,color:"white"}} className="pop-in">
+      <div style={{fontSize:52}}>🏆</div>
+      <h2 style={{fontWeight:900,margin:"8px 0 4px"}}>All 25 activities completed!</h2>
+      <p style={{opacity:.9,fontSize:15}}>You are truly ready for Week 1 of Term 3! 🌟</p>
+    </div>}
+    <p style={{textAlign:"center",color:"#94a3b8",fontSize:12,marginTop:16,paddingBottom:20}}>
+      Grade 6 General English · Term 3 Week 1 · 2025–2026 · Activities linked to CCG Lessons 1-2, 3-4 and 5-6
+    </p>
+  </div>);
+}
+
+const root=ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App/>);
+</script>
+</body>
+</html>
